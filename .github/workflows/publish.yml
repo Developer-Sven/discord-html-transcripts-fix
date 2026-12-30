@@ -12,30 +12,42 @@ on:
   push:
     tags:
       - 'v*' # pushing tag v2.0.0 publishes version 2.0.0
-  workflow_dispatch: {} # allow manual runs from the Actions tab
+  workflow_dispatch: {} # allow manual runs from the Actions tab, on a tag
 
 concurrency:
   group: publish-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
   publish:
+    needs: checks
+    if: github.ref_type == 'tag' # a manual run has to pick a tag, never a branch
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write # REQUIRED: lets npm authenticate via OIDC and attach provenance
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: '22'
           registry-url: 'https://registry.npmjs.org'
 
+      # No dependencies are installed in this job: it holds the right to publish, and the
+      # committed dist/ was compared with src/ by the checks above.
+      - name: The tag names the version of package.json
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+
       - name: Upgrade npm (Trusted Publishing requires npm >= 11.5.1)
-        run: npm install -g npm@latest
+        run: npm install -g npm@11.21.3 # pinned: this job may publish
 
       - name: Publish to npm
         run: npm publish --provenance --access public

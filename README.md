@@ -346,8 +346,9 @@ npm run test:update  # build, then rewrite the golden transcripts
 | `src/static/client.ts` | scripts and styles that run in the opened transcript |
 | `src/utils/` | profiles, mentions, link checks, inlined assets |
 
-Commit `dist/` together with the change in `src/`: installs from git and the npm release
-use it as it is committed. Pushing a tag such as `v2.4.1` publishes that version to npm.
+Commit `dist/` together with the change in `src/`: installs from git use it, and CI
+fails when the two do not match. Pushing a tag such as `v2.4.1` runs the same checks and
+publishes that version to npm.
 
 `npm test` runs the unit tests and the golden transcripts: every scenario in
 `tests/fixtures/scenarios.js` is rendered from real discord.js objects and compared with

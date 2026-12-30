@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.ggSansFont = exports.revealSpoiler = exports.scrollToMessage = exports.mentionPopup = exports.mentionPopupStyles = exports.backToTop = exports.transcriptUtils = exports.searchBar = exports.searchBarStyles = exports.lightbox = exports.lightboxStyles = exports.toc = exports.tocStyles = exports.i18nSwitcher = exports.i18nStyles = exports.dateSeparatorStyles = exports.markdownStyles = exports.filterPanel = exports.filterPanelStyles = exports.userFlagBadges = exports.codeCopyButton = exports.permalinkButton = void 0;
+exports.ggSansFont = exports.revealSpoiler = exports.scrollToMessage = exports.mentionPopup = exports.mentionPopupStyles = exports.backToTop = exports.transcriptUtils = exports.searchBar = exports.searchBarStyles = exports.lightbox = exports.lightboxStyles = exports.toc = exports.tocStyles = exports.i18nSwitcher = exports.i18nStyles = exports.dateSeparatorStyles = exports.markdownStyles = exports.componentStyles = exports.filterPanel = exports.filterPanelStyles = exports.userFlagBadges = exports.codeCopyButton = exports.permalinkButton = void 0;
 
 // ===========================================================================
 // scrollToMessage — uses composedPath() so clicks inside Web-Component shadow
@@ -99,6 +99,9 @@ const defaultDicts = {
         voiceMessage: 'Voice message',
         forwardedMessage: 'Forwarded',
         languageLabel: 'Language',
+        noAccess: 'No access',
+        addedBy: 'added by {user}',
+        moreOptions: 'More options',
         threadArchived: 'Archived',
         threadLocked: 'Locked',
         suppressedEmbeds: '(embeds hidden)',
@@ -158,6 +161,9 @@ const defaultDicts = {
         voiceMessage: 'Sprachnachricht',
         forwardedMessage: 'Weitergeleitet',
         languageLabel: 'Sprache',
+        noAccess: 'Kein Zugriff',
+        addedBy: 'hinzugefügt von {user}',
+        moreOptions: 'Weitere Optionen',
         threadArchived: 'Archiviert',
         threadLocked: 'Gesperrt',
         suppressedEmbeds: '(Embeds versteckt)',
@@ -252,11 +258,13 @@ exports.mentionPopup = `(function(){
   function showAt(el,html){var p=ensure();p.querySelector('.dht-popup-body').innerHTML=html;p.style.display='block';var r=el.getBoundingClientRect();var pr=p.getBoundingClientRect();var pad=8;var top=r.bottom+6;var left=r.left;if(top+pr.height>window.innerHeight-pad)top=Math.max(pad,r.top-pr.height-6);if(left+pr.width>window.innerWidth-pad)left=Math.max(pad,window.innerWidth-pr.width-pad);if(left<pad)left=pad;p.style.top=top+'px';p.style.left=left+'px';}
   function rolePill(role){var c=safeColor(role&&role.color);return '<span class="dht-role-pill" style="--dht-role:'+c+';">'+esc(role&&role.name?role.name:'@role')+'</span>';}
   function flagBadgeHtml(flagName){try{var dh=globalThis.__DHT_FLAG_BADGES__||{};var b=dh[flagName];if(b)return '<span class="dht-flag" title="'+esc(b.label)+'" style="color:'+safeColor(b.color)+';">'+esc(b.emoji)+'</span>';}catch(_){};return '<span class="dht-flag" title="'+esc(flagName)+'">'+esc(flagName)+'</span>';}
-  function userHtml(id){
+  // No data for this id (someone who left, a deleted role): the pill still knows the name.
+  function unknownHtml(id,label,what){return '<div class="dht-popup-head"><div class="dht-popup-headtext"><div class="dht-popup-name">'+(label?esc(label)+copyBtn(label,'name'):'<i>?</i>')+'</div></div></div><div class="dht-popup-id">ID: <code>'+esc(id)+'</code>'+copyBtn(id,what+' ID')+'</div>';}
+  function userHtml(id,label){
     var d=DATA();
     var u=(d.users&&d.users[id])||null;
     var p=(d.profiles&&d.profiles[id])||null;
-    if(!u&&!p)return '<i>?</i><div class="dht-popup-id">ID: <code>'+esc(id)+'</code>'+copyBtn(id,'user ID')+'</div>';
+    if(!u&&!p)return unknownHtml(id,label,'user');
     var name=(u&&(u.displayName||u.username))||(p&&p.author)||'Unknown';
     var username=u&&u.username?'@'+u.username:'';
     var avatar=(u&&u.avatar)||(p&&p.avatar)||'';
@@ -282,9 +290,9 @@ exports.mentionPopup = `(function(){
       +(createdAt?'<div class="dht-popup-row"><span class="dht-popup-label">Account</span><span>'+esc(createdAt)+'</span></div>':'')
       +'<div class="dht-popup-id">ID: <code>'+esc(id)+'</code>'+copyBtn(id,'user ID')+'</div>';
   }
-  function roleHtml(id){
+  function roleHtml(id,label){
     var r=(DATA().roles||{})[id];
-    if(!r)return '<i>?</i><div class="dht-popup-id">ID: <code>'+esc(id)+'</code>'+copyBtn(id,'role ID')+'</div>';
+    if(!r)return unknownHtml(id,label,'role');
     var color=safeColor(r.color,'#dbdee1');
     return '<div class="dht-popup-head"><div class="dht-popup-rolemark" style="background:'+color+';"></div><div class="dht-popup-headtext"><div class="dht-popup-name" style="color:'+color+';">@'+esc(r.name)+copyBtn('@'+r.name,'role name')+'</div>'+(r.color?'<div class="dht-popup-sub"><code>'+esc(r.color)+'</code>'+copyBtn(r.color,'color')+'</div>':'')+'</div></div>'
       +(r.memberCount!=null?'<div class="dht-popup-row"><span class="dht-popup-label">Members</span><span>'+esc(r.memberCount)+'</span></div>':'')
@@ -294,9 +302,9 @@ exports.mentionPopup = `(function(){
       +(r.managed?'<div class="dht-popup-row"><span class="dht-popup-label">Managed</span><span>Bot/Integration</span></div>':'')
       +'<div class="dht-popup-id">ID: <code>'+esc(id)+'</code>'+copyBtn(id,'role ID')+'</div>';
   }
-  function channelHtml(id){
+  function channelHtml(id,label){
     var c=(DATA().channels||{})[id];
-    if(!c)return '<i>Channel</i><div class="dht-popup-id">ID: <code>'+esc(id)+'</code>'+copyBtn(id,'channel ID')+'</div>';
+    if(!c)return unknownHtml(id,label,'channel');
     return '<div class="dht-popup-head"><div class="dht-popup-rolemark" style="background:#5865F2;">#</div><div class="dht-popup-headtext"><div class="dht-popup-name">#'+esc(c.name)+copyBtn('#'+c.name,'channel')+'</div>'+(c.parent?'<div class="dht-popup-sub">in '+esc(c.parent)+'</div>':'')+'</div></div>'
       +(c.topic?'<div class="dht-popup-section"><div class="dht-popup-label">Topic</div><div>'+esc(c.topic)+'</div></div>':'')
       +(c.nsfw?'<div class="dht-popup-row"><span class="dht-popup-label">NSFW</span><span>Yes</span></div>':'')
@@ -364,9 +372,10 @@ exports.mentionPopup = `(function(){
       if(!tp||!id)return;
       e.preventDefault();e.stopPropagation();
       var html='';
-      if(tp==='user')html=userHtml(id);
-      else if(tp==='role')html=roleHtml(id);
-      else if(tp==='channel')html=channelHtml(id);
+      var label=(pill.textContent||'').trim();
+      if(tp==='user')html=userHtml(id,label);
+      else if(tp==='role')html=roleHtml(id,label);
+      else if(tp==='channel')html=channelHtml(id,label);
       else return;
       showAt(pill,html);return;
     }
@@ -504,7 +513,7 @@ exports.toc = `(function(){
   var dict=(DATA.i18n&&(DATA.i18n[DATA.lang]||DATA.i18n.en))||{};
   var users=DATA.users||DATA.profiles||{};
   var roles=DATA.roles||{};
-  var userIds=Object.keys(users).filter(function(x){return /^\\d+$/.test(x);}).sort(function(a,b){var na=(users[a].displayName||users[a].author||users[a].username||'').toLowerCase();var nb=(users[b].displayName||users[b].author||users[b].username||'').toLowerCase();return na.localeCompare(nb);});
+  var userIds=Object.keys(users).filter(function(x){return /^\\d+$/.test(x)&&!users[x].mentionOnly;}).sort(function(a,b){var na=(users[a].displayName||users[a].author||users[a].username||'').toLowerCase();var nb=(users[b].displayName||users[b].author||users[b].username||'').toLowerCase();return na.localeCompare(nb);});
   var roleIds=Object.keys(roles).filter(function(x){return /^\\d+$/.test(x);});
 
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
@@ -565,7 +574,7 @@ exports.toc = `(function(){
   var matches=[],idx=-1;
   function clearMatches(){matches.forEach(function(m){var p=m.parentNode;if(!p)return;var tn=document.createTextNode(m.textContent);p.replaceChild(tn,m);p.normalize();});matches=[];idx=-1;counter.textContent='';}
   function walk(node,re,acc){if(node.nodeType===3){var text=node.nodeValue;if(!re.test(text))return;re.lastIndex=0;var frag=document.createDocumentFragment();var last=0;var m;while((m=re.exec(text))!==null){if(m.index>last)frag.appendChild(document.createTextNode(text.slice(last,m.index)));var span=document.createElement('mark');span.className='dht-hit';span.textContent=m[0];frag.appendChild(span);acc.push(span);last=re.lastIndex;}if(last<text.length)frag.appendChild(document.createTextNode(text.slice(last)));node.parentNode.replaceChild(frag,node);}else if(node.nodeType===1){if(node.classList&&(node.classList.contains('dht-toc')||node.classList.contains('dht-popup')||node.tagName==='SCRIPT'||node.tagName==='STYLE'))return;for(var i=node.childNodes.length-1;i>=0;i--)walk(node.childNodes[i],re,acc);}}
-  function goTo(){matches.forEach(function(m,i){m.classList.toggle('dht-hit--active',i===idx);});if(idx>=0&&matches[idx]){matches[idx].scrollIntoView({behavior:'smooth',block:'center'});counter.textContent=(idx+1)+' '+(dict.ofMatches||'of')+' '+matches.length;}}
+  function goTo(){matches.forEach(function(m,i){m.classList.toggle('dht-hit--active',i===idx);});if(idx>=0&&matches[idx]){for(var d=matches[idx].parentElement;d;d=d.parentElement){if(d.tagName==='DETAILS')d.open=true;}matches[idx].scrollIntoView({behavior:'smooth',block:'center'});counter.textContent=(idx+1)+' '+(dict.ofMatches||'of')+' '+matches.length;}}
   function applySearch(q){
     clearMatches();
     var lowerQ=(q||'').trim().toLowerCase();
@@ -851,6 +860,54 @@ exports.markdownStyles = `
   .dht-sticker--lottie{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:160px;height:160px;background:rgba(255,255,255,.04);border-radius:8px;color:#dbdee1;font-size:12px;text-align:center;padding:8px;box-sizing:border-box}
   .dht-sticker-placeholder{font-size:48px;margin-bottom:8px}
   .dht-sticker-name{color:#b5bac1;font-size:11px;word-break:break-word}
+`;
+
+// ===========================================================================
+// Components V2 — thumbnails, collapsible rows, overflow menus, embeds made of them.
+// Measured on Discord's own examples.
+// ===========================================================================
+exports.componentStyles = `
+  .dht-thumbnail{width:85px;height:85px;object-fit:cover;border-radius:8px}
+  .dht-thumbnail--medium,.dht-thumbnail--medium-responsive{width:60px;height:60px}
+  .dht-thumbnail--small{width:40px;height:40px}
+  .dht-text-display{margin:2px 0;overflow-wrap:anywhere;line-height:1.4}
+  .dht-collapsible{box-sizing:border-box;width:100%;max-width:500px;margin:4px 0;padding:0 16px;background:#3f4248;border:1px solid #4f5359;border-radius:8px;color:#dbdee1}
+  .dht-v2-container .dht-collapsible{margin:0;padding:0;border:none;border-radius:0}
+  .dht-collapsible-item+.dht-collapsible-item{border-top:1px solid #4f5359}
+  .dht-collapsible-item>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center;padding:12px 0;cursor:pointer;list-style:none;overflow-wrap:anywhere}
+  .dht-collapsible-item>summary::-webkit-details-marker,.dht-menu>summary::-webkit-details-marker{display:none}
+  .dht-collapsible-item>summary::after{content:"";grid-column:2;grid-row:1/span 2;width:7px;height:7px;margin-right:4px;border:solid #dbdee1;border-width:0 2px 2px 0;transform:rotate(-45deg)}
+  .dht-collapsible-item[open]>summary::after{transform:rotate(45deg)}
+  .dht-collapsible-label{grid-column:1;color:#fff;font-weight:500}
+  .dht-collapsible-description{grid-column:1;color:#b5bac1;font-size:.85em}
+  .dht-collapsible-body{padding-bottom:12px}
+  .dht-menu{position:relative;display:inline-block}
+  .dht-menu>summary{list-style:none;min-width:0;letter-spacing:1px;font-size:10px;user-select:none}
+  .dht-menu-list{position:absolute;top:calc(100% + 6px);left:0;z-index:20;box-sizing:border-box;width:max-content;min-width:140px;max-width:min(300px,80vw);padding:8px;background:#2b2d31;border:1px solid #4f5359;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.4);color:#fff;font-size:14px;text-align:left}
+  .dht-section-accessory .dht-menu-list{left:auto;right:0}
+  .dht-menu-group+.dht-menu-group{margin-top:8px;padding-top:8px;border-top:1px solid #4f5359}
+  .dht-menu-label{padding:6px 8px;color:#b5bac1;font-size:12px}
+  .dht-menu-item{display:flex;align-items:center;gap:8px;padding:8px;color:#fff;text-decoration:none;overflow-wrap:anywhere}
+  a.dht-menu-item:hover{background:rgba(255,255,255,.06);border-radius:4px}
+  .dht-menu-item--danger{color:#ff8a8a}
+  .dht-menu-item--disabled{opacity:.5}
+  .dht-menu-emoji{width:16px;height:16px;flex:none}
+  .dht-menu-text{display:flex;flex-direction:column;flex:1;min-width:0}
+  .dht-menu-description{color:#b5bac1;font-size:12px}
+  .dht-embed--audio{box-sizing:border-box;max-width:432px;margin-top:4px;padding:12px;background:#2b2d31;border-radius:8px}
+  .dht-embed--audio .dht-embed-title{display:block;margin-bottom:8px;color:#8ab4ff;overflow-wrap:anywhere}
+  .dht-embed--audio audio{display:block;width:100%}
+  .dht-collapsible-item>summary:focus-visible,.dht-menu>summary:focus-visible,.dht-menu-item:focus-visible{outline:2px solid #5865F2;outline-offset:2px;border-radius:3px}
+  @media (max-width:640px){
+    .dht-thumbnail--large-responsive{width:60px;height:60px}
+    .dht-thumbnail--medium-responsive{width:40px;height:40px}
+  }
+  /* On paper nobody can open a row: print what is inside. */
+  @media print{
+    .dht-collapsible-item::details-content{content-visibility:visible;height:auto}
+    .dht-collapsible{background:none;color:#000}
+    .dht-collapsible-label{color:#000}
+  }
 `;
 
 // ===========================================================================

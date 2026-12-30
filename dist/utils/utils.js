@@ -21,6 +21,9 @@ exports.formatMessageTimestamp = formatMessageTimestamp;
 exports.isForwardReference = isForwardReference;
 exports.isForwardMessage = isForwardMessage;
 exports.isLibraryStructure = isLibraryStructure;
+exports.componentField = componentField;
+exports.embedComponents = embedComponents;
+exports.isHiddenChannel = isHiddenChannel;
 const discord_js_1 = require("discord.js");
 const twemoji_1 = __importDefault(require("twemoji"));
 
@@ -261,6 +264,28 @@ function safeImageMime(mime, fallback = 'image/png') {
     if (typeof mime !== 'string') return fallback;
     const m = mime.split(';')[0].trim().toLowerCase();
     return ALLOWED_IMAGE_MIME.has(m) ? m : fallback;
+}
+
+// Reads a field of a component. discord.js has getters for the types it knows; a newer
+// type, or a field added later, only lives on the raw payload in `data` until the bot
+// updates discord.js — and what is nested in there is raw JSON without `data`.
+function componentField(component, name) {
+    return component?.[name] ?? component?.data?.[name];
+}
+
+// The containers of a component embed (link previews built from components). The
+// getter exists since discord.js 14.29.
+function embedComponents(embed) {
+    if (Array.isArray(embed?.components) && embed.components.length > 0) return embed.components;
+    return Array.isArray(embed?.data?.components) ? embed.data.components : [];
+}
+
+// Since November 2026 Discord hides channels the bot cannot view: they arrive named
+// "___hidden___" with this flag set.
+const CHANNEL_FLAG_OBFUSCATED = 1 << 17;
+function isHiddenChannel(channel) {
+    const flags = channel?.flags?.bitfield ?? channel?.flags;
+    return typeof flags === 'number' && (flags & CHANNEL_FLAG_OBFUSCATED) !== 0;
 }
 
 function escapeHtml(str) {

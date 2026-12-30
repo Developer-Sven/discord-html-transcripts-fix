@@ -7,7 +7,7 @@ const jsx_runtime_1 = require("react/jsx-runtime");
 const components_1 = require("../../components");
 const SectionContent_1 = __importDefault(require("./SectionContent"));
 const SectionAccessory_1 = __importDefault(require("./SectionAccessory"));
-function DiscordSection({ children, accessory, id }) {
+function DiscordSection({ children, accessory, id, context }) {
     return ((0, jsx_runtime_1.jsxs)("div", {
         style: {
             display: 'flex',
@@ -21,7 +21,7 @@ function DiscordSection({ children, accessory, id }) {
         },
         children: [
             (0, jsx_runtime_1.jsx)(SectionContent_1.default, { children }),
-            accessory ? (0, jsx_runtime_1.jsx)(SectionAccessory_1.default, { children: (0, jsx_runtime_1.jsx)(components_1.Component, { component: accessory, id }) }) : null,
+            accessory ? (0, jsx_runtime_1.jsx)(SectionAccessory_1.default, { children: (0, jsx_runtime_1.jsx)(components_1.Component, { component: accessory, id, context }) }) : null,
         ]
     }));
 }

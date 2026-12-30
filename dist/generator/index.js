@@ -103,9 +103,31 @@ function buildDateSeparators(messages, lang) {
     return seps;
 }
 
+// Every mention of an id asks for it, and a failed lookup is not cached by discord.js:
+// one lookup per id and transcript is enough. Also turns a throw into a rejection.
+function rememberLookups(callbacks) {
+    if (!callbacks) return callbacks;
+    const once = (name) => {
+        const lookup = callbacks[name];
+        if (typeof lookup !== 'function') return lookup;
+        const answers = new Map();
+        return (id) => {
+            if (!answers.has(id)) answers.set(id, (async () => lookup.call(callbacks, id))());
+            return answers.get(id);
+        };
+    };
+    return Object.assign({}, callbacks, {
+        resolveUser: once('resolveUser'),
+        resolveRole: once('resolveRole'),
+        resolveChannel: once('resolveChannel'),
+    });
+}
+
 async function render(_a) {
     var _b;
     var { messages, channel, callbacks } = _a, options = __rest(_a, ["messages", "channel", "callbacks"]);
+
+    callbacks = rememberLookups(callbacks);
 
     const lang = options.language && client_1.defaultDicts[options.language] ? options.language : 'en';
     const i18n = options.i18n
@@ -113,7 +135,7 @@ async function render(_a) {
         : client_1.defaultDicts;
 
     // Single-pass collector (profiles + extended in one walk)
-    const allCtx = await (0, buildProfiles_1.buildAllContext)(messages, channel).catch((e) => {
+    const allCtx = await (0, buildProfiles_1.buildAllContext)(messages, channel, callbacks, { fetchMembers: !!options.fetchMentionedMembers }).catch((e) => {
         console.warn('[discord-html-transcripts-fix] buildAllContext failed:', e);
         return { profiles: {}, users: {}, roles: {}, channels: {} };
     });
@@ -155,6 +177,7 @@ async function render(_a) {
             (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.tocStyles } }),
             (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.dateSeparatorStyles } }),
             (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.markdownStyles } }),
+            (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.componentStyles } }),
             (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.filterPanelStyles } }),
             (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: DiscordImage_1.DiscordAttachmentStyles } }),
             (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: DiscordHighlightedCode_1.DiscordHighlightStyles } }),

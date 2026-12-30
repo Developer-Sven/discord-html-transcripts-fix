@@ -2,7 +2,7 @@
 node_modules/
 
 # NOTE: dist/ is built from src/ (npm run build) and intentionally committed, so installs
-# from git work.
+# from git work. CI fails when the two do not match.
 
 # Packed tarballs from `npm pack`
 *.tgz

@@ -1,6 +1,6 @@
-import { type Message as MessageType } from 'discord.js';
-import type { RenderMessageContext } from '..';
+import type { Message } from 'discord.js';
+import type { RenderMessageContext } from '../context';
 export default function DiscordMessage({ message, context, }: {
-    message: MessageType;
+    message: Message;
     context: RenderMessageContext;
-}): Promise<import("react/jsx-runtime").JSX.Element>;
+}): Promise<import("react").JSX.Element>;

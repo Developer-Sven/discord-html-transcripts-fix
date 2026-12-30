@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.ggSansFont = exports.revealSpoiler = exports.scrollToMessage = exports.mentionPopup = exports.mentionPopupStyles = exports.backToTop = exports.transcriptUtils = exports.searchBar = exports.searchBarStyles = exports.lightbox = exports.lightboxStyles = exports.toc = exports.tocStyles = exports.i18nSwitcher = exports.i18nStyles = exports.dateSeparatorStyles = exports.markdownStyles = exports.componentStyles = exports.filterPanel = exports.filterPanelStyles = exports.userFlagBadges = exports.codeCopyButton = exports.permalinkButton = void 0;
-
+exports.ggSansFont = exports.filterPanelStyles = exports.filterPanel = exports.componentStyles = exports.markdownStyles = exports.dateSeparatorStyles = exports.i18nStyles = exports.i18nSwitcher = exports.tocStyles = exports.toc = exports.lightboxStyles = exports.lightbox = exports.searchBarStyles = exports.searchBar = exports.transcriptUtils = exports.backToTop = exports.mentionPopupStyles = exports.mentionPopup = exports.userFlagBadges = exports.defaultDicts = exports.permalinkButton = exports.codeCopyButton = exports.revealSpoiler = exports.scrollToMessage = void 0;
+exports.getDict = getDict;
 // ===========================================================================
 // scrollToMessage — uses composedPath() so clicks inside Web-Component shadow
 // DOM (e.g. inside <discord-container>) still find the [data-goto] element.
@@ -16,9 +16,7 @@ exports.scrollToMessage = `document.addEventListener('click',function(e){if(!e||
   if(r){r.scrollIntoView({behavior:'smooth',block:'center'});var prev=r.style.backgroundColor;r.style.transition='background-color 0.5s ease';r.style.backgroundColor='rgba(148,156,247,0.18)';setTimeout(function(){r.style.backgroundColor=prev||'transparent';},1200);}
   else{console.warn('Message '+g+' not found.');}
 });`;
-
 exports.revealSpoiler = `var s=document.querySelectorAll('.discord-spoiler');s.forEach(function(s){s.setAttribute('role','button');s.setAttribute('tabindex','0');s.setAttribute('aria-label','Reveal spoiler');function reveal(){if(s.classList.contains('discord-spoiler')){s.classList.add('discord-spoiler--revealing');setTimeout(function(){s.classList.remove('discord-spoiler');s.classList.add('discord-spoiler--revealed');s.classList.remove('discord-spoiler--revealing');},220);}}s.addEventListener('click',reveal);s.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();reveal();}});});`;
-
 // ===========================================================================
 // Code-block copy-button — hovers over any <pre>/.dht-codeblock/.discord-highlighted-code
 // ===========================================================================
@@ -38,7 +36,6 @@ exports.codeCopyButton = `(function(){
   attach();
   if(typeof MutationObserver!=='undefined'){var mo=new MutationObserver(attach);mo.observe(document.body,{childList:true,subtree:true});}
 })();`;
-
 // ===========================================================================
 // Per-message permalink button (top-right on hover)
 // ===========================================================================
@@ -53,11 +50,10 @@ exports.permalinkButton = `(function(){
     t.appendChild(btn);
   },true);
 })();`;
-
 // ===========================================================================
 // i18n — default dictionaries, used by both server-side renderers and client-side scripts
 // ===========================================================================
-const defaultDicts = {
+exports.defaultDicts = {
     en: {
         edited: 'edited',
         editedAt: 'Edited at {time}',
@@ -183,7 +179,6 @@ const defaultDicts = {
         flags: 'Abzeichen',
     },
 };
-
 // User flag emoji map (Discord badge names → emoji approximation)
 const FLAG_BADGES = {
     Staff: { emoji: '🛡', label: 'Discord Staff', color: '#5865F2' },
@@ -204,14 +199,11 @@ const FLAG_BADGES = {
     Quarantined: { emoji: '⚠', label: 'Quarantined', color: '#ED4245' },
 };
 exports.userFlagBadges = FLAG_BADGES;
-
 function getDict(lang) {
-    if (lang && defaultDicts[lang]) return defaultDicts[lang];
-    return defaultDicts.en;
+    if (lang && exports.defaultDicts[lang])
+        return exports.defaultDicts[lang];
+    return exports.defaultDicts.en;
 }
-exports.getDict = getDict;
-exports.defaultDicts = defaultDicts;
-
 // ===========================================================================
 // mentionPopup — clickable user/role/channel pills
 // Reads from window.$discordMessage.{users,roles,channels,profiles}.
@@ -395,7 +387,6 @@ exports.mentionPopup = `(function(){
     }
   });
 })();`;
-
 exports.mentionPopupStyles = `
   /* Mention pills — Discord-style. Always render correctly (no web component dependency). */
   .dht-mention{
@@ -472,13 +463,11 @@ exports.mentionPopupStyles = `
   discord-command.dht-slash-clickable:hover,
   discord-command:hover{filter:brightness(1.2)}
 `;
-
 // ===========================================================================
 // Back-to-top
 // ===========================================================================
 exports.backToTop = `(function(){var btn=document.createElement('button');btn.className='dht-back-top';btn.type='button';var DATA=globalThis.$discordMessage||{};var dict=(DATA.i18n&&(DATA.i18n[DATA.lang]||DATA.i18n.en))||{};btn.title=dict.backToTop||'Back to top';btn.setAttribute('aria-label',dict.backToTop||'Back to top');btn.innerHTML='&#x25B2;';document.body.appendChild(btn);btn.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});});function toggle(){btn.style.opacity=window.scrollY>400?'1':'0';btn.style.pointerEvents=window.scrollY>400?'auto':'none';}window.addEventListener('scroll',toggle,{passive:true});toggle();})();`;
 exports.transcriptUtils = `.dht-back-top{position:fixed;bottom:24px;right:24px;width:44px;height:44px;border-radius:50%;border:none;background:#5865F2;color:#fff;font-size:16px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:9999}.dht-back-top:hover{transform:translateY(-2px)}`;
-
 // ===========================================================================
 // Search — handled inside the unified TOC panel (see exports.toc).
 // These exports stay for backwards compatibility with anyone wiring them
@@ -487,7 +476,6 @@ exports.transcriptUtils = `.dht-back-top{position:fixed;bottom:24px;right:24px;w
 // ===========================================================================
 exports.searchBar = '/* searchBar: merged into TOC */';
 exports.searchBarStyles = `.dht-hit{background:rgba(255,228,0,.35);color:inherit;border-radius:2px}.dht-hit--active{background:rgba(255,140,0,.7);color:#000}`;
-
 // ===========================================================================
 // Image lightbox — click images to fullscreen, arrow keys to navigate
 // ===========================================================================
@@ -504,7 +492,6 @@ exports.lightbox = `(function(){
   document.addEventListener('keydown',function(e){if(!overlay||overlay.style.display!=='flex')return;if(e.key==='Escape')close();else if(e.key==='ArrowLeft')nav(-1);else if(e.key==='ArrowRight')nav(1);});
 })();`;
 exports.lightboxStyles = `.dht-lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;z-index:100000;flex-direction:column}.dht-lb-img{max-width:90vw;max-height:80vh;object-fit:contain;box-shadow:0 4px 20px rgba(0,0,0,.6);border-radius:6px}.dht-lb-close,.dht-lb-prev,.dht-lb-next{position:absolute;background:rgba(0,0,0,.4);color:#fff;border:none;cursor:pointer;font-size:28px;width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center}.dht-lb-close:hover,.dht-lb-prev:hover,.dht-lb-next:hover{background:rgba(255,255,255,.15)}.dht-lb-close{top:20px;right:20px}.dht-lb-prev{left:20px;top:50%;transform:translateY(-50%)}.dht-lb-next{right:20px;top:50%;transform:translateY(-50%)}.dht-lb-caption{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);color:#dbdee1;font-family:"gg sans",sans-serif;font-size:14px;padding:6px 14px;background:rgba(0,0,0,.5);border-radius:4px;max-width:80%}`;
-
 // ===========================================================================
 // TOC / Sidebar — list participants, click jumps to their first message
 // ===========================================================================
@@ -672,7 +659,6 @@ exports.tocStyles = `.dht-toc-toggle{position:fixed;top:16px;right:16px;width:40
 .dht-toc-ph{background:#313338}
 .dht-toc-name{flex:1;font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:640px){.dht-toc{width:85vw;right:-85vw}.dht-toc--open{right:0}.dht-toc-toggle{top:12px;right:12px}}`;
-
 // ===========================================================================
 // Language switcher
 // ===========================================================================
@@ -686,12 +672,10 @@ exports.i18nSwitcher = `(function(){
   var wrap=document.createElement('div');wrap.className='dht-langs';langs.forEach(function(l){var b=document.createElement('button');b.type='button';b.textContent=l.toUpperCase();b.className='dht-lang'+(l===current?' dht-lang--active':'');b.addEventListener('click',function(){wrap.querySelectorAll('.dht-lang').forEach(function(x){x.classList.remove('dht-lang--active');});b.classList.add('dht-lang--active');apply(l);});wrap.appendChild(b);});document.body.appendChild(wrap);
 })();`;
 exports.i18nStyles = `.dht-langs{position:fixed;bottom:24px;left:24px;display:flex;gap:4px;background:#1e1f22;border:1px solid #2b2d31;border-radius:6px;padding:4px;z-index:9998;font-family:"gg sans",sans-serif}.dht-lang{background:none;border:none;color:#949ba4;cursor:pointer;padding:4px 10px;border-radius:4px;font-size:12px;font-weight:600}.dht-lang:hover{color:#dbdee1}.dht-lang--active{background:#5865F2;color:#fff}`;
-
 // ===========================================================================
 // Date separators (server renders <div class="dht-date-sep">…</div>)
 // ===========================================================================
 exports.dateSeparatorStyles = `.dht-date-sep{display:flex;align-items:center;gap:12px;margin:24px 16px 8px;color:#b5bac1;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}.dht-date-sep::before,.dht-date-sep::after{content:"";flex:1;height:1px;background:#3f4248}`;
-
 // ===========================================================================
 // Markdown rendering styles — headings, subtext, inline code, emoji, separators.
 // Applied directly on the elements we emit (no web-component dependency).
@@ -861,7 +845,6 @@ exports.markdownStyles = `
   .dht-sticker-placeholder{font-size:48px;margin-bottom:8px}
   .dht-sticker-name{color:#b5bac1;font-size:11px;word-break:break-word}
 `;
-
 // ===========================================================================
 // Components V2 — thumbnails, collapsible rows, overflow menus, embeds made of them.
 // Measured on Discord's own examples.
@@ -909,13 +892,11 @@ exports.componentStyles = `
     .dht-collapsible-label{color:#000}
   }
 `;
-
 // ===========================================================================
 // Advanced filter panel — keyword + author + role + date range + has-image/embed/attachment + pinned-only
 // Hides non-matching messages, respects date separators
 // ===========================================================================
 exports.filterPanel = '/* filterPanel merged into TOC; see exports.toc */';
-
 exports.filterPanelStyles = `
 /* Filter form lives inside the TOC panel — only the form-field styles remain.
    The old floating .dht-filter-toggle (magnifying-glass button) and standalone
@@ -959,6 +940,5 @@ exports.filterPanelStyles = `
 .dht-forwarded[data-depth="4"]{margin-left:48px;border-left-color:#1f275f}
 .dht-forwarded-embeds{font-size:11px;color:#949ba4;margin-top:2px}
 `;
-
 exports.ggSansFont = '@font-face{src:url(https://cdn.jsdelivr.net/gh/Tyrrrz/DiscordFonts@master/ggsans-normal-400.woff2);font-family:"gg sans";font-weight:400;font-style:normal;font-display:swap}@font-face{src:url(https://cdn.jsdelivr.net/gh/Tyrrrz/DiscordFonts@master/ggsans-normal-500.woff2);font-family:"gg sans";font-weight:500;font-style:normal;font-display:swap}@font-face{src:url(https://cdn.jsdelivr.net/gh/Tyrrrz/DiscordFonts@master/ggsans-normal-600.woff2);font-family:"gg sans";font-weight:600;font-style:normal;font-display:swap}@font-face{src:url(https://cdn.jsdelivr.net/gh/Tyrrrz/DiscordFonts@master/ggsans-normal-700.woff2);font-family:"gg sans";font-weight:700;font-style:normal;font-display:swap}@font-face{src:url(https://cdn.jsdelivr.net/gh/Tyrrrz/DiscordFonts@master/ggsans-normal-800.woff2);font-family:"gg sans";font-weight:800;font-style:normal;font-display:swap}@font-face{src:url(https://cdn.jsdelivr.net/gh/Tyrrrz/DiscordFonts@master/ggsans-italic-400.woff2);font-family:"gg sans";font-weight:400;font-style:italic;font-display:swap}@font-face{src:url(https://cdn.jsdelivr.net/gh/Tyrrrz/DiscordFonts@master/ggsans-italic-500.woff2);font-family:"gg sans";font-weight:500;font-style:italic;font-display:swap}@font-face{src:url(https://cdn.jsdelivr.net/gh/Tyrrrz/DiscordFonts@master/ggsans-italic-600.woff2);font-family:"gg sans";font-weight:600;font-style:italic;font-display:swap}@font-face{src:url(https://cdn.jsdelivr.net/gh/Tyrrrz/DiscordFonts@master/ggsans-italic-700.woff2);font-family:"gg sans";font-weight:700;font-style:italic;font-display:swap}@font-face{src:url(https://cdn.jsdelivr.net/gh/Tyrrrz/DiscordFonts@master/ggsans-italic-800.woff2);font-family:"gg sans";font-weight:800;font-style:italic;font-display:swap}';
 //# sourceMappingURL=client.js.map

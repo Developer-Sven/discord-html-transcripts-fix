@@ -27,6 +27,7 @@
     "dist/**/*.js",
     "dist/**/*.d.ts",
     "dist/**/*.js.map",
+    "src",
     "README.md",
     "LICENSE"
   ],
@@ -42,7 +43,12 @@
     "undici": "^7.29.1"
   },
   "devDependencies": {
-    "discord.js": "14.29.0"
+    "@types/debug": "4.1.13",
+    "@types/node": "20.19.43",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "discord.js": "14.29.0",
+    "typescript": "7.1.2"
   },
   "peerDependencies": {
     "discord.js": "^14.0.0 || ^15.0.0",
@@ -57,8 +63,12 @@
     "node": ">=20"
   },
   "scripts": {
+    "build": "npm run typecheck && npm run clean && tsc -p tsconfig.json",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "pretest": "npm run build",
     "test": "node --test",
-    "test:update": "node --test tests/golden.test.js",
+    "test:update": "npm run build && node --test tests/golden.test.js",
     "prepublishOnly": "node -e \"require('fs').accessSync('dist/index.js'); require('fs').accessSync('dist/index.d.ts');\" || (echo 'dist/index.js or dist/index.d.ts missing — refusing to publish' && exit 1)"
   },
   "publishConfig": {

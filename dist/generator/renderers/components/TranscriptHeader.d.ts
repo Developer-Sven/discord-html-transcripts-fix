@@ -1,8 +1,8 @@
-import { type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 export type TranscriptHeaderProps = {
     guildName: string;
-    channelName: string;
+    channelName: string | null;
     guildIcon?: string;
     children?: ReactNode;
 };
-export declare function TranscriptHeader(props: TranscriptHeaderProps): import("react/jsx-runtime").JSX.Element;
+export declare function TranscriptHeader(props: TranscriptHeaderProps): import("react").JSX.Element;

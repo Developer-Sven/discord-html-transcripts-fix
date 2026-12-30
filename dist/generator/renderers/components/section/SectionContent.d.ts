@@ -1,6 +1,4 @@
-import React from 'react';
-interface SectionContentProps {
-    children: React.ReactNode;
-}
-declare function SectionContent({ children }: SectionContentProps): import("react/jsx-runtime").JSX.Element;
-export default SectionContent;
+import type { ReactNode } from 'react';
+export default function SectionContent({ children }: {
+    children: ReactNode;
+}): import("react").JSX.Element;

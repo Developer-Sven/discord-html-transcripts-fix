@@ -1,10 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = SectionContent;
 const jsx_runtime_1 = require("react/jsx-runtime");
 function SectionContent({ children }) {
-    return ((0, jsx_runtime_1.jsx)("div", {
-        className: "dht-section-content",
-        style: {
+    return ((0, jsx_runtime_1.jsx)("div", { className: "dht-section-content", style: {
             // Block flow so inline content (mentions, strong, br, text) flows
             // naturally inside the section instead of becoming flex rows.
             display: 'block',
@@ -13,9 +12,6 @@ function SectionContent({ children }) {
             overflowWrap: 'anywhere',
             wordBreak: 'break-word',
             lineHeight: 1.4,
-        },
-        children
-    }));
+        }, children: children }));
 }
-exports.default = SectionContent;
 //# sourceMappingURL=SectionContent.js.map

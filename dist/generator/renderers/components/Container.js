@@ -1,10 +1,11 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = DiscordContainer;
 const jsx_runtime_1 = require("react/jsx-runtime");
 const utils_1 = require("../../../utils/utils");
-
 function colorToHex(color) {
-    if (color == null) return null;
+    if (color == null)
+        return null;
     if (typeof color === 'string') {
         return color.startsWith('#') ? color : '#' + color.replace(/^0x/i, '');
     }
@@ -13,8 +14,7 @@ function colorToHex(color) {
     }
     return null;
 }
-
-function DiscordContainer({ children, accentColor, spoiler }) {
+function DiscordContainer({ children, accentColor, spoiler, }) {
     // SECURITY: route accentColor through safeColor so an attacker-controlled
     // string can't smuggle CSS into the inline borderLeft.
     const raw = colorToHex(accentColor);
@@ -45,11 +45,10 @@ function DiscordContainer({ children, accentColor, spoiler }) {
         wordBreak: 'break-word',
         overflowWrap: 'anywhere',
     };
-    const node = (0, jsx_runtime_1.jsx)("div", { className: "dht-v2-container", style, children });
+    const node = ((0, jsx_runtime_1.jsx)("div", { className: "dht-v2-container", style: style, children: children }));
     if (spoiler) {
         return (0, jsx_runtime_1.jsx)("span", { className: "discord-spoiler", children: node });
     }
     return node;
 }
-exports.default = DiscordContainer;
 //# sourceMappingURL=Container.js.map

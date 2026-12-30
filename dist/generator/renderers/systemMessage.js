@@ -28,7 +28,7 @@ async function SystemMessage({ message, context }) {
     switch (message.type) {
         case discord_js_1.MessageType.RecipientAdd:
         case discord_js_1.MessageType.UserJoin:
-            return ((0, jsx_runtime_1.jsx)("discord-system-message", { id: `m-${message.id}`, timestamp: ts, type: "join", children: (0, jsx_runtime_1.jsx)(JoinMessage, { member: message.member, fallbackUser: author, seed: message.id, context: ctx }) }, message.id));
+            return ((0, jsx_runtime_1.jsx)("discord-system-message", { id: `m-${message.id}`, timestamp: ts, type: "join", children: (0, jsx_runtime_1.jsx)(JoinMessage, { member: message.member, fallbackUser: author, actor: message.actor, guild: message.guild, seed: message.id, context: ctx }) }, message.id));
 
         case discord_js_1.MessageType.ChannelPinnedMessage: {
             const refId = message.reference?.messageId;
@@ -158,7 +158,7 @@ async function SystemMessage({ message, context }) {
                 action && (0, jsx_runtime_1.jsxs)("span", { className: "dht-automod-rule", children: [' · Action: ', action] }),
                 matchedKeyword && (0, jsx_runtime_1.jsxs)("span", { className: "dht-automod-rule", children: [' · Matched: ', (0, jsx_runtime_1.jsx)("code", { children: matchedKeyword })] }),
                 blocked && (0, jsx_runtime_1.jsx)("blockquote", { className: "dht-automod-content", children: blocked }),
-                channelId && (0, jsx_runtime_1.jsxs)("span", { className: "dht-automod-rule", children: [' · In #', automodChannel?.name || channelId] }),
+                channelId && (0, jsx_runtime_1.jsxs)("span", { className: "dht-automod-rule", children: [' · In #', (!(0, utils_1.isHiddenChannel)(automodChannel) && automodChannel?.name) || channelId] }),
             ] }, message.id));
         }
         case discord_js_1.MessageType.StageStart:
@@ -297,15 +297,25 @@ function pickJoinMessage(seed) {
     }
 }
 
-function JoinMessage({ member, fallbackUser, seed, context }) {
+function JoinMessage({ member, fallbackUser, actor, guild, seed, context }) {
     const template = pickJoinMessage(seed);
     const uid = member?.id || fallbackUser?.id;
-    return template
+    const joined = template
         .split('{user}')
         .flatMap((item, i) => [
             item,
             (0, jsx_runtime_1.jsx)(Highlight, { color: member?.roles?.color?.hexColor, userId: uid, children: member?.nickname ?? fallbackUser.displayName ?? fallbackUser.username }, i),
         ])
         .slice(0, -1);
+    // Discord names who added a bot in `actor` (discord.js 14.29).
+    if (!actor?.id || actor.id === uid) return joined;
+    const actorMember = guild?.members?.cache?.get(actor.id);
+    const [before, after = ''] = t(context, 'addedBy', 'added by {user}').split('{user}');
+    return [
+        ...joined,
+        ` (${before}`,
+        (0, jsx_runtime_1.jsx)(Highlight, { color: actorMember?.roles?.color?.hexColor, userId: actor.id, children: actorMember?.nickname ?? actor.displayName ?? actor.username }, "actor"),
+        `${after})`,
+    ];
 }
 //# sourceMappingURL=systemMessage.js.map

@@ -14,5 +14,7 @@ export type RenderMessageContext = {
     saveImages: boolean;
     favicon: 'guild' | string;
     hydrate: boolean;
+    /** Fetch the guild member of users that only the text mentions, for their popup. */
+    fetchMentionedMembers?: boolean;
 };
 export default function render({ messages, channel, callbacks, ...options }: RenderMessageContext): Promise<string>;

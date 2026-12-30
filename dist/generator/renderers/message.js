@@ -52,7 +52,7 @@ const FLAG_IS_CROSSPOST = 1 << 1;
 const FLAG_SUPPRESS_EMBEDS = 1 << 2;
 const FLAG_SUPPRESS_NOTIFICATIONS = 1 << 12;
 const FLAG_IS_VOICE_MESSAGE = 1 << 13;
-const ACTIVITY_TYPES = { 1: 'Join', 2: 'Spectate', 3: 'Listen', 5: 'Join Request' };
+const ACTIVITY_TYPES = { 1: 'Join', 2: 'Spectate', 3: 'Listen', 5: 'Join Request', 6: 'Stream Request' };
 
 function t(context, key, fallback) {
     const dict = context?.i18n?.[context?.lang] || context?.i18n?.en || {};
@@ -112,7 +112,7 @@ async function DiscordMessage({ message, context }) {
         const forwardedFromChannel = isForward && message.reference?.guildId && message.reference.guildId === message.guild?.id
             ? message.guild?.channels?.cache?.get(message.reference.channelId)
             : null;
-        const forwardSource = forwardedFromChannel?.name ? '#' + forwardedFromChannel.name : null;
+        const forwardSource = forwardedFromChannel?.name && !(0, utils_1.isHiddenChannel)(forwardedFromChannel) ? '#' + forwardedFromChannel.name : null;
 
         const editedAtIso = message.editedAt instanceof Date ? message.editedAt.toISOString() : null;
         // Hover text for the "(edited)" marker — the ISO string stays in
@@ -164,7 +164,6 @@ async function DiscordMessage({ message, context }) {
         return ((0, jsx_runtime_1.jsxs)("discord-message", {
             id: `m-${message.id}`,
             timestamp: timestampLabel,
-            edited: message.editedAt !== null,
             server: (isCrossGuildReply || isCrosspost || isCrossposted) ? true : undefined,
             highlight: message.mentions.everyone || pinned,
             profile: message.author.id,
@@ -200,8 +199,6 @@ async function DiscordMessage({ message, context }) {
                     (0, jsx_runtime_1.jsx)("span", { className: "dht-activity-icon", children: '🎮' }),
                     (0, jsx_runtime_1.jsxs)("span", { children: [activity.type, ' invite', activity.partyId ? ` · Party ${Array.from(activity.partyId).slice(-6).join('')}` : ''] })
                 ] }),
-                editedAtIso && (0, jsx_runtime_1.jsx)("span", { className: "dht-edit-marker", title: editedAtTitle || editedAtIso, "data-edit-iso": editedAtIso, "data-i18n": "edited", "data-i18n-params": JSON.stringify({ time: editedAtLabel || editedAtIso }), children: '(' + t(context, 'edited', 'edited') + ')' }),
-                Array.isArray(message.editHistory) && message.editHistory.length > 0 && renderEditHistory(message.editHistory, context),
                 snapshots.length > 0
                     ? renderSnapshots(snapshots, context, 0, forwardSource)
                     // A forward whose snapshot is missing still says what it is
@@ -211,6 +208,10 @@ async function DiscordMessage({ message, context }) {
                         (0, jsx_runtime_1.jsx)("em", { "data-i18n": "forwardUnavailable", children: t(context, 'forwardUnavailable', 'Forwarded message is unavailable') }),
                     ] }) }) }),
                 message.content && ((0, jsx_runtime_1.jsx)(content_1.default, { content: message.content, context: Object.assign({}, context, { type: message.webhookId ? content_1.RenderType.WEBHOOK : content_1.RenderType.NORMAL }) })),
+                // Behind the text, where Discord puts it. The component's own `edited`
+                // stays unset: it added a second, untranslated "(edited)".
+                editedAtIso && (0, jsx_runtime_1.jsx)("span", { className: "dht-edit-marker", title: editedAtTitle || editedAtIso, "data-edit-iso": editedAtIso, "data-i18n": "edited", "data-i18n-params": JSON.stringify({ time: editedAtLabel || editedAtIso }), children: '(' + t(context, 'edited', 'edited') + ')' }),
+                Array.isArray(message.editHistory) && message.editHistory.length > 0 && renderEditHistory(message.editHistory, context),
                 (0, jsx_runtime_1.jsx)(attachment_1.Attachments, { message: message, context: context }),
                 isVoice && renderVoiceIndicator(message, context),
                 stickers.length > 0 && renderStickers(stickers),
@@ -451,6 +452,7 @@ const COMPONENT_TYPE_THUMBNAIL = 11;
 const COMPONENT_TYPE_MEDIA_GALLERY = 12;
 const COMPONENT_TYPE_FILE = 13;
 const COMPONENT_TYPE_CONTAINER = 17;
+const COMPONENT_TYPE_COLLAPSIBLE = 24;
 const FLAG_IS_COMPONENTS_V2 = 1 << 15;
 
 // Walks message.embeds and message.components to determine whether the message
@@ -505,12 +507,16 @@ function detectMediaFlags(message, out = { hasImage: false, hasAttachment: false
                 out.hasAttachment = true;
                 if (comp.file && typeof comp.file.url === 'string' && /\.(png|jpe?g|gif|webp|bmp|svg|mp4|webm|mov)(\?|$)/i.test(comp.file.url)) out.hasImage = true;
                 break;
+            case COMPONENT_TYPE_COLLAPSIBLE:
+                for (const item of (0, utils_1.componentField)(comp, 'items') ?? []) for (const c of item?.components ?? []) walk(c);
+                break;
             default:
                 if (Array.isArray(comp.components)) for (const c of comp.components) walk(c);
                 break;
         }
     };
     if (Array.isArray(message.components)) for (const c of message.components) walk(c);
+    if (Array.isArray(message.embeds)) for (const e of message.embeds) for (const c of (0, utils_1.embedComponents)(e)) walk(c);
 
     // What a forward carries counts for the "has image/attachment/embed" filters too.
     if (depth < 5) {

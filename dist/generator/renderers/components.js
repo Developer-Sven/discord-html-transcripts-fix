@@ -15,13 +15,36 @@ const Media_Gallery_1 = __importDefault(require("./components/Media Gallery"));
 const Spacing_1 = __importDefault(require("./components/Spacing"));
 const Button_1 = __importDefault(require("./components/Button"));
 const Thumbnail_1 = __importDefault(require("./components/Thumbnail"));
+const Collapsible_1 = __importDefault(require("./components/Collapsible"));
+const OverflowMenu_1 = __importDefault(require("./components/OverflowMenu"));
 const content_1 = __importDefault(require("./content"));
 const content_2 = require("./content");
 const styles_1 = require("./components/styles");
+// By number: the peer range starts at discord.js 14.0, whose ComponentType does not
+// know these. Discord sends them no matter which version the bot runs.
+const COLLAPSIBLE = 24;
+const OVERFLOW_MENU = 25;
+const BUTTON_STYLE_PREMIUM = 6;
+function t(context, key, fallback) {
+    const dict = context?.i18n?.[context?.lang] || context?.i18n?.en || {};
+    return dict[key] || fallback || key;
+}
+// The name Discord shows on a file component; before 14.29 only the raw payload has it.
+function fileName(component) {
+    const name = (0, utils_1.componentField)(component, 'name');
+    if (name) return name;
+    const last = String(component.file?.url ?? '').split(/[?#]/)[0].split('/').pop();
+    try {
+        return decodeURIComponent(last) || undefined;
+    }
+    catch (_e) {
+        return last || undefined;
+    }
+}
 function ComponentRow({ component, id, context, }) {
     switch (component.type) {
         case discord_js_1.ComponentType.ActionRow:
-            return ((0, jsx_runtime_1.jsx)("discord-action-row", { children: (0, jsx_runtime_1.jsx)(jsx_runtime_1.Fragment, { children: component.components.map((nestedComponent, id) => ((0, jsx_runtime_1.jsx)(Component, { component: nestedComponent, id: id }, id))) }) }, id));
+            return ((0, jsx_runtime_1.jsx)("discord-action-row", { children: (0, jsx_runtime_1.jsx)(jsx_runtime_1.Fragment, { children: component.components.map((nestedComponent, id) => ((0, jsx_runtime_1.jsx)(Component, { component: nestedComponent, id: id, context: context }, id))) }) }, id));
         case discord_js_1.ComponentType.Container: {
             const accentColor = component.accent_color !== undefined
                 ? component.accent_color
@@ -32,8 +55,10 @@ function ComponentRow({ component, id, context, }) {
         case discord_js_1.ComponentType.File: {
             // <discord-file-attachment> turns href into a link without checking it.
             const fileHref = (0, utils_1.safeLinkHref)(component.file?.url);
+            const size = (0, utils_1.componentField)(component, 'size');
+            const [bytes, bytesUnit] = typeof size === 'number' ? (0, utils_1.formatBytes)(size) : [];
             // A rejected link gets no href at all: "#" would open the transcript itself.
-            const attachmentComponent = (0, jsx_runtime_1.jsx)("discord-file-attachment", { href: fileHref === '#' ? undefined : fileHref });
+            const attachmentComponent = (0, jsx_runtime_1.jsx)("discord-file-attachment", { href: fileHref === '#' ? undefined : fileHref, name: fileName(component), bytes, "bytes-unit": bytesUnit });
             if (component.spoiler) {
                 return ((0, jsx_runtime_1.jsx)("discord-spoiler", { slot: "attachment", children: attachmentComponent }, component.id));
             }
@@ -44,20 +69,23 @@ function ComponentRow({ component, id, context, }) {
         case discord_js_1.ComponentType.MediaGallery:
             return (0, jsx_runtime_1.jsx)(Media_Gallery_1.default, { component: component }, id);
         case discord_js_1.ComponentType.Section:
-            return ((0, jsx_runtime_1.jsx)(Section_1.default, { accessory: component.accessory, id: id, children: component.components.map((nestedComponent, id) => ((0, jsx_runtime_1.jsx)(ComponentRow, { component: nestedComponent, id: id, context: context }, id))) }, id));
+            return ((0, jsx_runtime_1.jsx)(Section_1.default, { accessory: component.accessory, id: id, context: context, children: component.components.map((nestedComponent, id) => ((0, jsx_runtime_1.jsx)(ComponentRow, { component: nestedComponent, id: id, context: context }, id))) }, id));
         case discord_js_1.ComponentType.Separator:
             return (0, jsx_runtime_1.jsx)(Spacing_1.default, { spacing: component.spacing, divider: component.divider }, id);
         case discord_js_1.ComponentType.TextDisplay:
-            return (0, jsx_runtime_1.jsx)(content_1.default, { content: component.content, context: Object.assign(Object.assign({}, context), { type: content_2.RenderType.NORMAL }) }, id);
+            // A block of its own: as bare inline content, two in a row ran together on one line.
+            return (0, jsx_runtime_1.jsx)("div", { className: "dht-text-display", children: (0, jsx_runtime_1.jsx)(content_1.default, { content: component.content, context: Object.assign(Object.assign({}, context), { type: content_2.RenderType.NORMAL }) }) }, id);
+        case COLLAPSIBLE:
+            return (0, jsx_runtime_1.jsx)(Collapsible_1.default, { component: component, renderComponent: (nestedComponent, id) => (0, jsx_runtime_1.jsx)(ComponentRow, { component: nestedComponent, id: id, context: context }, id) }, id);
         default:
             return null;
     }
 }
-function Component({ component, id, }) {
+function Component({ component, id, context, }) {
     var _a;
     switch (component.type) {
         case discord_js_1.ComponentType.Button:
-            return ((0, jsx_runtime_1.jsx)(Button_1.default, { type: styles_1.ButtonStyleMapping[component.style], url: (_a = component.url) !== null && _a !== void 0 ? (0, utils_1.safeLinkHref)(_a) : undefined, emoji: component.emoji ? (0, utils_1.parseDiscordEmoji)(component.emoji) : undefined, children: component.label }, id));
+            return ((0, jsx_runtime_1.jsx)(Button_1.default, { type: styles_1.ButtonStyleMapping[component.style], url: (_a = component.url) !== null && _a !== void 0 ? (0, utils_1.safeLinkHref)(_a) : undefined, emoji: component.emoji ? (0, utils_1.parseDiscordEmoji)(component.emoji) : undefined, children: component.label ?? (component.style === BUTTON_STYLE_PREMIUM ? 'Premium' : undefined) }, id));
         case discord_js_1.ComponentType.StringSelect:
         case discord_js_1.ComponentType.UserSelect:
         case discord_js_1.ComponentType.RoleSelect:
@@ -65,7 +93,9 @@ function Component({ component, id, }) {
         case discord_js_1.ComponentType.ChannelSelect:
             return (0, jsx_runtime_1.jsx)(Select_Menu_1.default, { component: component }, id);
         case discord_js_1.ComponentType.Thumbnail:
-            return (0, jsx_runtime_1.jsx)(Thumbnail_1.default, { url: (0, utils_1.safeImageSrc)(component.media?.url) }, id);
+            return (0, jsx_runtime_1.jsx)(Thumbnail_1.default, { url: (0, utils_1.safeImageSrc)(component.media?.url), size: (0, utils_1.componentField)(component, 'size') }, id);
+        case OVERFLOW_MENU:
+            return (0, jsx_runtime_1.jsx)(OverflowMenu_1.default, { component: component, label: t(context, 'moreOptions', 'More options') }, id);
         default:
             return undefined;
     }

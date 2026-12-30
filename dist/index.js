@@ -78,6 +78,8 @@ async function generateFromMessages(messages, channel, options = {}) {
         channel,
         saveImages: options.saveImages ?? false,
         callbacks,
+        // A caller with a resolver of their own decides which requests are made.
+        fetchMentionedMembers: !options.callbacks?.resolveUser,
         poweredBy: options.poweredBy ?? false,
         footerText: options.footerText ?? 'Exported {number} message{s}.',
         statsFooter: options.statsFooter,

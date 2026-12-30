@@ -1,13 +1,10 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 const jsx_runtime_1 = require("react/jsx-runtime");
-function DiscordThumbnail({ url }) {
-    return ((0, jsx_runtime_1.jsx)("img", { src: url, alt: "Thumbnail", style: {
-            width: '85px',
-            height: '85px',
-            objectFit: 'cover',
-            borderRadius: '8px',
-        } }));
+// Discord's ThumbnailSize; the first and third shrink on narrow screens.
+const SIZE_CLASSES = ['large-responsive', 'large', 'medium-responsive', 'medium', 'small'];
+function DiscordThumbnail({ url, size }) {
+    return ((0, jsx_runtime_1.jsx)("img", { src: url, alt: "Thumbnail", className: `dht-thumbnail dht-thumbnail--${SIZE_CLASSES[size] ?? SIZE_CLASSES[0]}` }));
 }
 exports.default = DiscordThumbnail;
 //# sourceMappingURL=Thumbnail.js.map

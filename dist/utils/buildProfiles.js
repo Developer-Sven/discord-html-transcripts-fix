@@ -5,6 +5,13 @@ exports.buildExtendedContext = buildExtendedContext;
 exports.buildAllContext = buildAllContext;
 const discord_js_1 = require("discord.js");
 const utils_1 = require("./utils");
+const mentions_1 = require("./mentions");
+
+// Anyone can paste hundreds of made-up ids into a ticket. Each one costs a request on
+// a tightly limited route, so only this many members are asked for, a few at a time;
+// users beyond that still get a popup, without nickname and roles.
+const MAX_MEMBER_FETCHES = 50;
+const USER_LOOKUPS_AT_ONCE = 5;
 
 /**
  * Backwards compatible: returns the profile dict used by <discord-mention> web components.
@@ -25,8 +32,11 @@ async function buildExtendedContext(messages, channel) {
 /**
  * Single-pass collector — builds the legacy `profiles` dict AND the extended
  * users/roles/channels dicts in one go (saves an O(n) pass for big tickets).
+ *
+ * With `callbacks` the users, roles and channels that only the text mentions are
+ * resolved too, so every pill has something to show when it is clicked.
  */
-async function buildAllContext(messages, channel) {
+async function buildAllContext(messages, channel, callbacks, { fetchMembers = false } = {}) {
     const profiles = {};
     const users = {};
     const roles = {};
@@ -43,10 +53,9 @@ async function buildAllContext(messages, channel) {
     const seenRoleIds = new Set();
     const seenChannelIds = new Set();
 
-    const includeRoleFromGuild = (roleId) => {
-        if (!guild || !roleId || seenRoleIds.has(roleId)) return;
-        const role = guild.roles.cache.get(roleId);
-        if (!role) return;
+    const includeRole = (role) => {
+        const roleId = role?.id;
+        if (!roleId || seenRoleIds.has(roleId)) return;
         seenRoleIds.add(roleId);
         roles[roleId] = {
             id: role.id,
@@ -59,20 +68,25 @@ async function buildAllContext(messages, channel) {
             managed: role.managed,
         };
     };
+    const includeRoleFromGuild = (roleId) => {
+        if (guild && roleId) includeRole(guild.roles.cache.get(roleId));
+    };
 
-    const includeChannelFromGuild = (channelId) => {
-        if (!guild || !channelId || seenChannelIds.has(channelId)) return;
-        const ch = guild.channels.cache.get(channelId);
-        if (!ch) return;
+    const includeChannel = (ch) => {
+        const channelId = ch?.id;
+        if (!channelId || seenChannelIds.has(channelId) || (0, utils_1.isHiddenChannel)(ch)) return;
         seenChannelIds.add(channelId);
         channels[channelId] = {
             id: ch.id,
             name: ch.name,
             type: ch.type,
-            parent: ch.parent ? ch.parent.name : null,
+            parent: ch.parent && !(0, utils_1.isHiddenChannel)(ch.parent) ? ch.parent.name : null,
             topic: 'topic' in ch && typeof ch.topic === 'string' ? ch.topic : null,
             nsfw: 'nsfw' in ch ? !!ch.nsfw : false,
         };
+    };
+    const includeChannelFromGuild = (channelId) => {
+        if (guild && channelId) includeChannel(guild.channels.cache.get(channelId));
     };
 
     // Plain-object input may carry dates as strings; discord.js gives Dates.
@@ -157,6 +171,9 @@ async function buildAllContext(messages, channel) {
             for (const flagName of Object.keys(discord_js_1.UserFlags)) {
                 // Filter out numeric reverse-lookups
                 if (/^\d+$/.test(flagName)) continue;
+                // `None` (0) exists since discord-api-types 0.38.64. Every user "has"
+                // it, which put a "None" badge on every profile card.
+                if (!discord_js_1.UserFlags[flagName]) continue;
                 try {
                     if (author.flags.has(discord_js_1.UserFlags[flagName])) flagNames.push(flagName);
                 } catch (_e) { /* ignore unknown flag */ }
@@ -193,6 +210,8 @@ async function buildAllContext(messages, channel) {
 
     const collect = (message) => {
         if (message.author) includeUser(message.member, message.author);
+        // Who added a bot, on its join message (discord.js 14.29).
+        if (message.actor) includeUser(guild?.members?.cache?.get(message.actor.id) ?? null, message.actor);
         if (message.interaction?.user) {
             // FIX: try to find a member object for this user from later messages (interaction user may have authored their own messages elsewhere).
             const memberMatch = message.interaction.member || (message.mentions?.members?.get?.(message.interaction.user.id)) || null;
@@ -238,6 +257,59 @@ async function buildAllContext(messages, channel) {
             // A malformed message costs its own entries, not every profile.
             console.warn('[discord-html-transcripts-fix] could not collect the profiles of message', message?.id, err);
         }
+    }
+
+    if (callbacks) await includeMentions();
+
+    // What the text mentions beyond `message.mentions`. One failure must cost its own
+    // popup only, and a mention nobody can resolve keeps the name on its pill.
+    async function includeMentions() {
+        const found = (0, mentions_1.collectMentions)(messages, channel);
+        const settle = (promise) => Promise.resolve(promise).catch(() => null);
+        let memberFetches = 0;
+        const mentionUser = async (id) => {
+            if (userState.get(id) === 'member') return;
+            const known = userState.has(id);
+            let member = guild?.members?.cache?.get(id) ?? null;
+            // Asked for only when no message brought the user along. The
+            // member carries the user, so the pill needs no request of its own then.
+            if (!member && !known && fetchMembers && memberFetches < MAX_MEMBER_FETCHES && typeof guild?.members?.fetch === 'function') {
+                memberFetches++;
+                member = await settle(guild.members.fetch(id));
+            }
+            if (known && !member) return;
+            const user = await settle(callbacks.resolveUser(id)) ?? member?.user;
+            if (!user) return;
+            includeUser(member, user);
+            // Mentioned, but without a message of their own: no entry in the participants list.
+            if (!known && users[id]) users[id].mentionOnly = true;
+        };
+        const mentionRole = async (id) => {
+            if (!seenRoleIds.has(id)) includeRole(await settle(callbacks.resolveRole(id)));
+        };
+        const mentionChannel = async (id) => {
+            if (seenChannelIds.has(id)) return;
+            const ch = await settle(callbacks.resolveChannel(id));
+            // Only this server's: a popup never tells about a channel of another one.
+            if (guild && ch && (ch.guildId ?? ch.guild?.id) === guild.id) includeChannel(ch);
+        };
+        const attempt = (run) => async (id) => {
+            try {
+                await run(id);
+            }
+            catch (err) {
+                console.warn(`[discord-html-transcripts-fix] could not describe the mention of ${id}:`, err);
+            }
+        };
+        const waiting = found.users.values(); // one iterator, shared by all workers
+        const lookUpUsers = async () => {
+            for (const id of waiting) await attempt(mentionUser)(id);
+        };
+        await Promise.all([
+            ...Array.from({ length: USER_LOOKUPS_AT_ONCE }, lookUpUsers),
+            ...Array.from(found.roles, attempt(mentionRole)),
+            ...Array.from(found.channels, attempt(mentionChannel)),
+        ]);
     }
 
     return { profiles, users, roles, channels };

@@ -7,6 +7,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.DiscordEmbed = DiscordEmbed;
 const jsx_runtime_1 = require("react/jsx-runtime");
 const embeds_1 = require("../../utils/embeds");
+const components_1 = require("./components");
 const content_1 = __importStar(require("./content"));
 const utils_1 = require("../../utils/utils");
 
@@ -53,6 +54,23 @@ async function DiscordEmbed({ embed, context }) {
             provider && (0, jsx_runtime_1.jsx)("div", { className: "dht-embed-provider", children: provider }),
             embed.title && (0, jsx_runtime_1.jsx)("a", { href: url || safeVid, target: "_blank", rel: "noreferrer", className: "dht-embed-title", children: embed.title }),
         ] });
+    }
+
+    // A link to an audio file — Discord shows a player.
+    const audio = embed.audio ?? embed.data?.audio;
+    const audioUrl = (0, utils_1.safeHref)(audio?.proxyURL ?? audio?.proxy_url ?? audio?.url);
+    if (type === 'audio' && audioUrl && audioUrl !== '#') {
+        const audioTitle = embed.title || audio.description || embed.url || audio.url;
+        return (0, jsx_runtime_1.jsxs)("div", { className: "dht-embed dht-embed--audio", children: [
+            provider && (0, jsx_runtime_1.jsx)("div", { className: "dht-embed-provider", children: provider }),
+            (0, jsx_runtime_1.jsx)("a", { href: url && url !== '#' ? url : audioUrl, target: "_blank", rel: "noreferrer", className: "dht-embed-title", children: audioTitle }),
+            (0, jsx_runtime_1.jsx)("audio", { src: audioUrl, controls: true, preload: "none", "aria-label": audioTitle }),
+        ] });
+    }
+    // A link preview built from components; it has no title, text or image of its own.
+    const containers = (0, utils_1.embedComponents)(embed);
+    if (type === 'components' && containers.length > 0) {
+        return (0, jsx_runtime_1.jsx)("div", { className: "dht-embed dht-embed--components", children: containers.map((component, id) => (0, jsx_runtime_1.jsx)(components_1.default, { component, id, context }, id)) });
     }
 
     // Default rich embed

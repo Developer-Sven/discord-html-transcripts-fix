@@ -16,6 +16,27 @@ function attachment(id, filename, contentType, extra = {}) {
     };
 }
 
+const COLLAPSIBLE = {
+    type: 24,
+    items: [
+        { label: 'Open row', description: 'with a hint', expanded: true, components: [{ type: 10, content: 'Shown to **everyone**' }] },
+        { label: 'Closed row', components: [{ type: 10, content: `Ask <@${IDS.bob}>` }, { type: 12, items: [{ media: { url: 'https://example.com/a.png' } }] }] },
+    ],
+};
+const OVERFLOW_MENU = {
+    type: 25,
+    groups: [
+        {
+            label: 'Actions',
+            components: [
+                { type: 26, label: 'Rename', custom_id: 'rename', emoji: { name: '📝' } },
+                { type: 26, label: 'Ban', style: 2, custom_id: 'ban', description: 'for good', disabled: true },
+            ],
+        },
+        { components: [{ type: 26, label: 'History', style: 3, url: 'https://example.com/history' }] },
+    ],
+};
+
 const scenarios = {
     // --- plain text & markdown -------------------------------------------------
     'markdown-basics': (w) => ({
@@ -346,6 +367,40 @@ const scenarios = {
         ],
     }),
 
+    // The parts Discord added in December 2026 (discord.js 14.29).
+    'components-collapsible-menu': (w) => ({
+        messages: [
+            w.message({
+                createdAt: at(0, 15, 25),
+                authorKey: 'bot',
+                flags: 1 << 15,
+                components: [
+                    {
+                        type: 17,
+                        components: [
+                            { type: 10, content: 'First text' },
+                            { type: 10, content: 'Second text' },
+                            COLLAPSIBLE,
+                            { type: 9, components: [{ type: 10, content: 'small' }], accessory: { type: 11, media: { url: 'https://example.com/s.png' }, size: 4 } },
+                            { type: 9, components: [{ type: 10, content: 'menu' }], accessory: OVERFLOW_MENU },
+                            { type: 13, file: { url: 'https://cdn.discordapp.com/attachments/1/2/log%20file.txt?ex=1' }, name: 'log file.txt', size: 2048 },
+                            { type: 1, components: [{ type: 2, style: 4, label: 'Close', custom_id: 'close' }, OVERFLOW_MENU] },
+                        ],
+                    },
+                    COLLAPSIBLE,
+                ],
+            }),
+            w.message({
+                createdAt: at(0, 15, 26),
+                content: 'https://example.com/shop https://example.com/song.mp3',
+                embeds: [
+                    { type: 'components', url: 'https://example.com/shop', components: [{ type: 17, accent_color: 0x3ba55d, components: [{ type: 10, content: '**Shop**' }, COLLAPSIBLE] }] },
+                    { type: 'audio', url: 'https://example.com/song.mp3', title: 'song.mp3', audio: { url: 'https://example.com/song.mp3', content_type: 'audio/mpeg' } },
+                ],
+            }),
+        ],
+    }),
+
     // --- interactions --------------------------------------------------------------------------------
     'interactions': (w) => ({
         messages: [
@@ -616,7 +671,7 @@ scenarios['render-failure-fallback'] = (w) => {
     Object.defineProperty(broken, 'embeds', { get() { throw new Error('simulated renderer failure'); } });
     return {
         messages: [w.message({ createdAt: at(0, 18, 59), content: 'before' }), broken, w.message({ createdAt: at(0, 19, 1), content: 'after' })],
-        expectWarnings: [/Render failed .* simulated renderer failure/],
+        expectWarnings: [/Render failed .* simulated renderer failure/, /could not read the mentions of message .* simulated renderer failure/],
     };
 };
 

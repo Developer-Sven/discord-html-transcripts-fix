@@ -21,6 +21,11 @@ var RenderType;
     RenderType[RenderType["WEBHOOK"] = 3] = "WEBHOOK";
 })(RenderType || (exports.RenderType = RenderType = {}));
 
+function t(context, key, fallback) {
+    const dict = context?.i18n?.[context?.lang] || context?.i18n?.en || {};
+    return dict[key] || fallback || key;
+}
+
 function hexToRgba(hex, alpha) {
     if (typeof hex !== 'string') return null;
     let h = hex.replace(/^#/, '');
@@ -61,6 +66,20 @@ function mergeTextNodes(nodes) {
         if (Array.isArray(node.content)) merged.content = mergeTextNodes(node.content);
         if (Array.isArray(node.items)) merged.items = mergeTextNodes(node.items);
         out.push(merged);
+    }
+    return out.flatMap(splitTimestamps);
+}
+
+// Discord's short styles `s` and `S` are newer than discord-markdown-parser 1.3.1,
+// which leaves them as text: "<t:1700000000:s>" showed up as typed.
+function splitTimestamps(node) {
+    if (node?.type !== 'text' || typeof node.content !== 'string' || !node.content.includes('<t:')) return [node];
+    // The capture groups make split() return text, seconds, style, text, …
+    const parts = node.content.split(/<t:(-?\d{1,17}):([sS])>/);
+    const out = [];
+    for (let i = 0; i < parts.length; i += 3) {
+        if (parts[i]) out.push(Object.assign({}, node, { content: parts[i] }));
+        if (i + 2 < parts.length) out.push({ type: 'timestamp', timestamp: parts[i + 1], format: parts[i + 2] });
     }
     return out;
 }
@@ -233,7 +252,8 @@ async function renderASTNode(node, context) {
                 return (0, jsx_runtime_1.jsx)("span", { className: "dht-mention dht-mention--channel", children: '#' + label });
             }
             const channel = await Promise.resolve(context.callbacks.resolveChannel(id)).catch(() => null);
-            const name = channel ? (channel.isDMBased() ? 'DM Channel' : channel.name) : `unknown-${(id || '').slice(-6)}`;
+            const name = (0, utils_1.isHiddenChannel)(channel) ? t(context, 'noAccess', 'No access')
+                : channel ? (channel.isDMBased() ? 'DM Channel' : channel.name) : `unknown-${(id || '').slice(-6)}`;
             return (0, jsx_runtime_1.jsx)("span", {
                 className: "dht-mention dht-mention--channel",
                 "data-mention-type": "channel",
@@ -361,6 +381,8 @@ function formatTimestamp(dt, format) {
             case 'T': return dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             case 'd': return dt.toLocaleDateString('en-US', { day: '2-digit', month: '2-digit', year: 'numeric' });
             case 'D': return dt.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
+            case 's': return dt.toLocaleString('en-US', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            case 'S': return dt.toLocaleString('en-US', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
             case 'F': return dt.toLocaleString('en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
             case 'f':
             default: return dt.toLocaleString('en-US', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });

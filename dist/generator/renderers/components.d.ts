@@ -5,7 +5,8 @@ export default function ComponentRow({ component, id, context, }: {
     id: number;
     context: RenderMessageContext;
 }): import("react/jsx-runtime").JSX.Element | null;
-export declare function Component({ component, id, }: {
+export declare function Component({ component, id, context, }: {
     component: MessageActionRowComponent | ThumbnailComponent;
     id: number;
+    context?: RenderMessageContext;
 }): import("react/jsx-runtime").JSX.Element | undefined;

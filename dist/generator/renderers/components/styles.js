@@ -24,6 +24,7 @@ exports.ButtonStyleMapping = {
     [discord_js_1.ButtonStyle.Success]: 'success',
     [discord_js_1.ButtonStyle.Danger]: 'destructive',
     [discord_js_1.ButtonStyle.Link]: 'secondary',
+    6: 'primary', // Premium — not in every supported discord.js version
 };
 // TODO: minify
 exports.globalStyles = `

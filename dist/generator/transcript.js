@@ -19,6 +19,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = DiscordMessages;
 const jsx_runtime_1 = require("react/jsx-runtime");
 const discord_js_1 = require("discord.js");
+const utils_1 = require("../utils/utils");
 const content_1 = __importStar(require("./renderers/content"));
 const message_1 = __importDefault(require("./renderers/message"));
 const TranscriptHeader_1 = require("./renderers/components/TranscriptHeader");
@@ -36,7 +37,7 @@ async function DiscordMessages(_a) {
                     ? (channel.recipient?.tag ?? 'Unknown Recipient')
                     : 'Unknown Recipient'
                 : channel.name,
-            children: channel.isThread() ? (`Thread channel in ${channel.parent?.name ?? 'Unknown Channel'}`)
+            children: channel.isThread() ? (`Thread channel in ${(0, utils_1.isHiddenChannel)(channel.parent) ? 'Unknown Channel' : channel.parent?.name ?? 'Unknown Channel'}`)
                 : channel.isDMBased() ? (`Direct Messages`)
                 : channel.isVoiceBased() ? (`Voice Text Channel for ${channel.name}`)
                 : channel.type === discord_js_1.ChannelType.GuildCategory ? (`Category Channel`)

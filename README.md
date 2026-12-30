@@ -11,7 +11,7 @@ Forked from [discord-html-transcripts](https://github.com/ItzDerock/discord-html
 ## Requirements
 
 - **Node.js ≥ 20** — the image downloader uses `undici` v7.
-- **discord.js v14 or v15** — required peer dependency.
+- **discord.js v14 or v15** — required peer dependency. Collapsibles, overflow menus and the other parts of 14.29 also render when the bot still runs an older 14.x.
 - **[`sharp`](https://sharp.pixelplumbing.com/)** — *optional* peer dependency, only needed if you use `.withCompression()` to compress / convert transcript images to WebP.
 
 The **generated HTML** additionally reaches out to third-party CDNs when it is *opened*
@@ -79,7 +79,7 @@ const stream = await createTranscript(channel, {
 | `statsFooter` | `false` \| `{ enabled?, template? }` | `{ enabled: true }` | Bottom stats line. See below. |
 | `footerText` | `string` | `Exported {number} message{s}.` | Legacy "Exported X messages" line. Only renders when `statsFooter` is disabled. |
 | `poweredBy` | `boolean` | `false` | Show the original "Powered by discord-html-transcripts" credit link. Only renders when `statsFooter` is disabled. |
-| `callbacks` | `{ resolveUser, resolveRole, resolveChannel, resolveImageSrc }` | — | Custom resolvers for mentions / image URLs. |
+| `callbacks` | `{ resolveUser, resolveRole, resolveChannel, resolveImageSrc }` | — | Custom resolvers for mentions / image URLs, asked once per id and transcript. Without a `resolveUser` of your own, mentioned users the bot does not know yet are fetched as guild members (at most 50 per transcript), so their popup shows nickname and roles. |
 
 ### Self-contained transcripts
 
@@ -213,7 +213,7 @@ One floating button sits **top-right** — the hamburger menu. It opens a sideba
 
 Inline behaviour:
 
-- **Clickable mentions** — user/role/channel pills open a Discord-style popup with avatar, display name, username, role pills (colored), server-since, account-since, color, member count, channel topic, etc.
+- **Clickable mentions** — user/role/channel pills, also in embeds, components and messages edited with `allowedMentions: { parse: [] }`, open a Discord-style popup with avatar, display name, username, role pills (colored), server-since, account-since, color, member count, channel topic, etc.
 - **Clickable message authors** — clicking the avatar or username on a regular message, or the author name on a system message ("X pinned a message…"), opens the same user popup.
 - **Clickable slash commands** — `<discord-command>` pills open a popup listing the resolved command and every parameter (`name: value`).
 - **Copy buttons** — user ID, role ID, channel ID, username, color hex, command name, and every slash parameter value get a one-click clipboard button in the popup.
@@ -225,7 +225,10 @@ Inline behaviour:
 
 In addition to plain text, replies, embeds, and attachments, the viewer supports:
 
-- **Components V2** — Containers, Sections, Text Display, Media Gallery, Thumbnail, File, Separator, with accent colors and spoiler support
+- **Components V2** — Containers, Sections, Text Display, Media Gallery, Thumbnail (all sizes), File, Separator, with accent colors and spoiler support
+- **Collapsibles** — rows that open and close like on Discord, starting in the state the message was sent with; search opens a closed row, printing shows them all
+- **Overflow menus** — the `…` button with its groups, descriptions, emoji and links
+- **Component embeds and audio embeds** — link previews built from components, and links to audio files with a player
 - **Action rows** — buttons with proper spacing and Discord-style colors (`primary`, `secondary`, `success`, `destructive`)
 - **Stickers** — PNG, APNG, GIF, Lottie placeholder
 - **Polls** — question, answer bars with vote counts and percentages, expiry

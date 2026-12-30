@@ -370,3 +370,11 @@ test('an unreachable emoji CDN is abandoned after the first wave instead of timi
     assert.ok(cdnjsHits <= 6, `at most one concurrent wave may be attempted, saw ${cdnjsHits}`);
     assert.ok(html.includes('cdnjs.cloudflare.com'), 'emoji that could not be inlined keep their CDN reference');
 });
+
+test('the entry point exports both enums with their own values', () => {
+    // The hand-written export loop of 2.4.0 and earlier handed out ExportReturnType twice.
+    const api = require('../dist/index.js');
+    assert.equal(api.AttachmentTypes.Image, 2);
+    assert.equal(api.AttachmentTypes[3], 'File');
+    assert.equal(api.ExportReturnType.String, 'string');
+});

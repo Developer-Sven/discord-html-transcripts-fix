@@ -1,5 +1,4 @@
-import type { MediaGalleryComponent } from 'discord.js';
-declare function DiscordMediaGallery({ component }: {
-    component: MediaGalleryComponent;
-}): import("react/jsx-runtime").JSX.Element | null;
-export default DiscordMediaGallery;
+import type { LooseComponent } from '../../context';
+export default function DiscordMediaGallery({ component }: {
+    component: LooseComponent;
+}): import("react").JSX.Element | null;

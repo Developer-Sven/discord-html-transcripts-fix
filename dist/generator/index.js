@@ -2,16 +2,6 @@
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
-var __rest = (this && this.__rest) || function (s, e) {
-    var t = {};
-    for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0) t[p] = s[p];
-    if (s != null && typeof Object.getOwnPropertySymbols === "function")
-        for (var i = 0, p = Object.getOwnPropertySymbols(s); i < p.length; i++) {
-            if (e.indexOf(p[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p[i])) t[p[i]] = s[p[i]];
-        }
-    return t;
-};
-var _a;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = render;
 exports.renderToStream = renderToStream;
@@ -28,42 +18,50 @@ const utils_1 = require("../utils/utils");
 const styles_1 = require("./renderers/components/styles");
 const DiscordImage_1 = require("./renderers/components/DiscordImage");
 const DiscordHighlightedCode_1 = require("./renderers/components/DiscordHighlightedCode");
-
 // Lock to an exact resolved version — semver ranges in src= aren't cacheable by CDNs.
 let discordComponentsVersion = '4.0.2';
 try {
     const packagePath = path_1.default.join(__dirname, '..', '..', 'package.json');
     const packageJSON = JSON.parse((0, fs_1.readFileSync)(packagePath, 'utf8'));
-    const v = (_a = packageJSON.dependencies['@skyra/discord-components-core']) !== null && _a !== void 0 ? _a : discordComponentsVersion;
+    const v = packageJSON.dependencies['@skyra/discord-components-core'] ?? discordComponentsVersion;
     const cleaned = String(v).replace(/^[\^~]/, '');
-    if (/^\d+\.\d+\.\d+/.test(cleaned)) discordComponentsVersion = cleaned;
-} catch (_b) { /* ignore */ }
-
+    if (/^\d+\.\d+\.\d+/.test(cleaned))
+        discordComponentsVersion = cleaned;
+}
+catch {
+    /* ignore */
+}
 // Images of a message, including those it forwards — they are part of the transcript too.
 function countImages(m, depth = 0) {
     let n = 0;
     if (m?.attachments && typeof m.attachments.forEach === 'function') {
         m.attachments.forEach((a) => {
-            if (typeof a?.contentType === 'string' && a.contentType.startsWith('image/')) n++;
+            if (typeof a?.contentType === 'string' && a.contentType.startsWith('image/'))
+                n++;
         });
     }
     if (depth < 5 && m?.messageSnapshots && typeof m.messageSnapshots.forEach === 'function') {
-        m.messageSnapshots.forEach((snap) => { n += countImages(snap?.message || snap, depth + 1); });
+        m.messageSnapshots.forEach((snap) => {
+            n += countImages(snap?.message || snap, depth + 1);
+        });
     }
     return n;
 }
-
 function computeStats(messages) {
     let images = 0;
-    let humans = new Set();
-    let firstTs = null, lastTs = null;
+    const humans = new Set();
+    let firstTs = null;
+    let lastTs = null;
     for (const m of messages) {
         images += countImages(m);
-        if (m.author && !m.author.bot) humans.add(m.author.id);
-        const ts = m.createdAt instanceof Date ? m.createdAt.getTime() : (snowflakeToDate(m.id)?.getTime() || null);
+        if (m.author && !m.author.bot)
+            humans.add(m.author.id);
+        const ts = m.createdAt instanceof Date ? m.createdAt.getTime() : snowflakeToDate(m.id)?.getTime() || null;
         if (ts) {
-            if (firstTs === null || ts < firstTs) firstTs = ts;
-            if (lastTs === null || ts > lastTs) lastTs = ts;
+            if (firstTs === null || ts < firstTs)
+                firstTs = ts;
+            if (lastTs === null || ts > lastTs)
+                lastTs = ts;
         }
     }
     return {
@@ -75,25 +73,32 @@ function computeStats(messages) {
         spanMs: firstTs && lastTs ? lastTs - firstTs : null,
     };
 }
-
 function snowflakeToDate(id) {
     try {
         const DISCORD_EPOCH = 1420070400000n;
         const ms = (BigInt(id) >> 22n) + DISCORD_EPOCH;
         return new Date(Number(ms));
-    } catch (_e) { return null; }
+    }
+    catch (_e) {
+        return null;
+    }
 }
-
 function buildDateSeparators(messages, lang) {
     const seps = new Array(messages.length).fill(null);
     let lastYmd = null;
     // FIX: use local date (matches what the formatter shows). UTC keys were mismatched with the
     // local-time formatter output, causing the wrong day label near midnight UTC.
-    const fmt = new Intl.DateTimeFormat(lang === 'de' ? 'de-DE' : 'en-US', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+    const fmt = new Intl.DateTimeFormat(lang === 'de' ? 'de-DE' : 'en-US', {
+        weekday: 'long',
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+    });
     for (let i = 0; i < messages.length; i++) {
         const m = messages[i];
         const d = m.createdAt instanceof Date ? m.createdAt : snowflakeToDate(m.id);
-        if (!d) continue;
+        if (!d)
+            continue;
         const ymd = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
         if (ymd !== lastYmd) {
             seps[i] = fmt.format(d);
@@ -102,47 +107,46 @@ function buildDateSeparators(messages, lang) {
     }
     return seps;
 }
-
 // Every mention of an id asks for it, and a failed lookup is not cached by discord.js:
 // one lookup per id and transcript is enough. Also turns a throw into a rejection.
 function rememberLookups(callbacks) {
-    if (!callbacks) return callbacks;
-    const once = (name) => {
-        const lookup = callbacks[name];
-        if (typeof lookup !== 'function') return lookup;
+    if (!callbacks)
+        return callbacks;
+    function once(lookup) {
+        if (typeof lookup !== 'function')
+            return lookup;
         const answers = new Map();
         return (id) => {
-            if (!answers.has(id)) answers.set(id, (async () => lookup.call(callbacks, id))());
-            return answers.get(id);
+            let answer = answers.get(id);
+            if (!answer) {
+                answer = (async () => lookup.call(callbacks, id))();
+                answers.set(id, answer);
+            }
+            return answer;
         };
+    }
+    return {
+        ...callbacks,
+        resolveUser: once(callbacks.resolveUser),
+        resolveRole: once(callbacks.resolveRole),
+        resolveChannel: once(callbacks.resolveChannel),
     };
-    return Object.assign({}, callbacks, {
-        resolveUser: once('resolveUser'),
-        resolveRole: once('resolveRole'),
-        resolveChannel: once('resolveChannel'),
-    });
 }
-
-async function render(_a) {
-    var _b;
-    var { messages, channel, callbacks } = _a, options = __rest(_a, ["messages", "channel", "callbacks"]);
-
+async function render({ messages, channel, callbacks, ...options }) {
     callbacks = rememberLookups(callbacks);
-
     const lang = options.language && client_1.defaultDicts[options.language] ? options.language : 'en';
     const i18n = options.i18n
-        ? Object.fromEntries(Object.keys(client_1.defaultDicts).map((k) => [k, Object.assign({}, client_1.defaultDicts[k], options.i18n[k] || {})]))
+        ? Object.fromEntries(Object.keys(client_1.defaultDicts).map((k) => [k, { ...client_1.defaultDicts[k], ...(options.i18n?.[k] || {}) }]))
         : client_1.defaultDicts;
-
     // Single-pass collector (profiles + extended in one walk)
-    const allCtx = await (0, buildProfiles_1.buildAllContext)(messages, channel, callbacks, { fetchMembers: !!options.fetchMentionedMembers }).catch((e) => {
+    const allCtx = await (0, buildProfiles_1.buildAllContext)(messages, channel, callbacks, {
+        fetchMembers: !!options.fetchMentionedMembers,
+    }).catch((e) => {
         console.warn('[discord-html-transcripts-fix] buildAllContext failed:', e);
         return { profiles: {}, users: {}, roles: {}, channels: {} };
     });
-
     const stats = computeStats(messages);
     const dateSeps = buildDateSeparators(messages, lang);
-
     const globalData = {
         profiles: allCtx.profiles,
         users: allCtx.users,
@@ -152,69 +156,21 @@ async function render(_a) {
         i18n,
         stats,
     };
-
     // Resolved once so every message in this transcript is measured against the
     // same "now" and shares one date/time format.
     const timestampFormat = (0, utils_1.resolveTimestampFormat)({
         dateFormat: options.dateFormat,
         timeFormat: options.timeFormat,
     });
-
-    const renderContext = Object.assign({ lang, i18n, dateSeps, stats, timestampFormat }, callbacks ? { callbacks } : {});
-
-    const docTree = (0, jsx_runtime_1.jsxs)("html", { lang, children: [
-        (0, jsx_runtime_1.jsxs)("head", { children: [
-            (0, jsx_runtime_1.jsx)("meta", { charSet: "utf-8" }),
-            (0, jsx_runtime_1.jsx)("meta", { name: "viewport", content: "width=device-width, initial-scale=1" }),
-            (0, jsx_runtime_1.jsx)("link", { rel: "preconnect", href: "https://cdn.jsdelivr.net/" }),
-            (0, jsx_runtime_1.jsx)("link", { rel: "preconnect", href: "https://cdn.discordapp.com" }),
-            (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.ggSansFont } }),
-            (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: styles_1.globalStyles } }),
-            (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.mentionPopupStyles } }),
-            (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.transcriptUtils } }),
-            (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.searchBarStyles } }),
-            (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.lightboxStyles } }),
-            (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.tocStyles } }),
-            (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.dateSeparatorStyles } }),
-            (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.markdownStyles } }),
-            (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.componentStyles } }),
-            (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.filterPanelStyles } }),
-            (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: DiscordImage_1.DiscordAttachmentStyles } }),
-            (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: DiscordHighlightedCode_1.DiscordHighlightStyles } }),
-            (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: extraStyles } }),
-            (0, jsx_runtime_1.jsx)("link", { rel: "icon", type: "image/png", href: options.favicon === 'guild'
-                    ? channel.isDMBased()
-                        ? undefined
-                        : ((_b = channel.guild.iconURL({ size: 16, extension: 'png' })) !== null && _b !== void 0 ? _b : undefined)
-                    : options.favicon }),
-            (0, jsx_runtime_1.jsx)("title", { children: channel.isDMBased() ? 'Direct Messages' : channel.name }),
-            (0, jsx_runtime_1.jsx)("script", { dangerouslySetInnerHTML: { __html: client_1.scrollToMessage } }),
-            // Non-blocking inline JSON: type="application/json" so the parser doesn't pause
-            (0, jsx_runtime_1.jsx)("script", { id: "dht-data", type: "application/json", dangerouslySetInnerHTML: { __html: (0, utils_1.safeJsonForScript)(globalData) } }),
-            (0, jsx_runtime_1.jsx)("script", { dangerouslySetInnerHTML: { __html: 'try{globalThis.$discordMessage=JSON.parse(document.getElementById("dht-data").textContent);}catch(e){globalThis.$discordMessage={};}' } }),
-            // Always load the @skyra/discord-components-core ES module, even
-            // when `hydrate: true` is requested. Lit SSR does not reliably
-            // expand every <discord-*> custom element to plain HTML, and the
-            // browser-side definitions are also needed to hydrate the SSR'd
-            // markup (re-render with state, click handlers, etc.). Without
-            // this tag the page is just static unstyled custom elements.
-            (0, jsx_runtime_1.jsx)("script", { type: "module", src: `https://cdn.jsdelivr.net/npm/@skyra/discord-components-core@${discordComponentsVersion}/+esm`, crossOrigin: "anonymous" }),
-        ] }),
-        (0, jsx_runtime_1.jsxs)("body", { style: { margin: 0, minHeight: '100vh' }, children: [
-            (0, jsx_runtime_1.jsx)(transcript_1.default, Object.assign({ messages, channel, callbacks }, options, renderContext)),
-            renderStatsFooter(stats, lang, i18n, options.statsFooter),
-            (0, jsx_runtime_1.jsx)("script", { dangerouslySetInnerHTML: { __html: client_1.mentionPopup } }),
-            (0, jsx_runtime_1.jsx)("script", { dangerouslySetInnerHTML: { __html: client_1.searchBar } }),
-            (0, jsx_runtime_1.jsx)("script", { dangerouslySetInnerHTML: { __html: client_1.lightbox } }),
-            (0, jsx_runtime_1.jsx)("script", { dangerouslySetInnerHTML: { __html: client_1.toc } }),
-            (0, jsx_runtime_1.jsx)("script", { dangerouslySetInnerHTML: { __html: client_1.filterPanel } }),
-            (0, jsx_runtime_1.jsx)("script", { dangerouslySetInnerHTML: { __html: client_1.codeCopyButton } }),
-            options.hydrate && (0, jsx_runtime_1.jsx)("script", { dangerouslySetInnerHTML: { __html: client_1.revealSpoiler } }),
-        ] })
-    ] });
-
+    const renderContext = { lang, i18n, dateSeps, stats, timestampFormat, ...(callbacks ? { callbacks } : {}) };
+    const docTree = ((0, jsx_runtime_1.jsxs)("html", { lang: lang, children: [(0, jsx_runtime_1.jsxs)("head", { children: [(0, jsx_runtime_1.jsx)("meta", { charSet: "utf-8" }), (0, jsx_runtime_1.jsx)("meta", { name: "viewport", content: "width=device-width, initial-scale=1" }), (0, jsx_runtime_1.jsx)("link", { rel: "preconnect", href: "https://cdn.jsdelivr.net/" }), (0, jsx_runtime_1.jsx)("link", { rel: "preconnect", href: "https://cdn.discordapp.com" }), (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.ggSansFont } }), (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: styles_1.globalStyles } }), (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.mentionPopupStyles } }), (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.transcriptUtils } }), (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.searchBarStyles } }), (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.lightboxStyles } }), (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.tocStyles } }), (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.dateSeparatorStyles } }), (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.markdownStyles } }), (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.componentStyles } }), (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: client_1.filterPanelStyles } }), (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: DiscordImage_1.DiscordAttachmentStyles } }), (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: DiscordHighlightedCode_1.DiscordHighlightStyles } }), (0, jsx_runtime_1.jsx)("style", { dangerouslySetInnerHTML: { __html: extraStyles } }), (0, jsx_runtime_1.jsx)("link", { rel: "icon", type: "image/png", href: options.favicon === 'guild'
+                            ? channel.isDMBased()
+                                ? undefined
+                                : (channel.guild.iconURL({ size: 16, extension: 'png' }) ?? undefined)
+                            : options.favicon }), (0, jsx_runtime_1.jsx)("title", { children: channel.isDMBased() ? 'Direct Messages' : channel.name }), (0, jsx_runtime_1.jsx)("script", { dangerouslySetInnerHTML: { __html: client_1.scrollToMessage } }), (0, jsx_runtime_1.jsx)("script", { id: "dht-data", type: "application/json", dangerouslySetInnerHTML: { __html: (0, utils_1.safeJsonForScript)(globalData) } }), (0, jsx_runtime_1.jsx)("script", { dangerouslySetInnerHTML: {
+                            __html: 'try{globalThis.$discordMessage=JSON.parse(document.getElementById("dht-data").textContent);}catch(e){globalThis.$discordMessage={};}',
+                        } }), (0, jsx_runtime_1.jsx)("script", { type: "module", src: `https://cdn.jsdelivr.net/npm/@skyra/discord-components-core@${discordComponentsVersion}/+esm`, crossOrigin: "anonymous" })] }), (0, jsx_runtime_1.jsxs)("body", { style: { margin: 0, minHeight: '100vh' }, children: [(0, jsx_runtime_1.jsx)(transcript_1.default, { messages: messages, channel: channel, callbacks: callbacks, ...options, ...renderContext }), renderStatsFooter(stats, lang, i18n, options.statsFooter), (0, jsx_runtime_1.jsx)("script", { dangerouslySetInnerHTML: { __html: client_1.mentionPopup } }), (0, jsx_runtime_1.jsx)("script", { dangerouslySetInnerHTML: { __html: client_1.searchBar } }), (0, jsx_runtime_1.jsx)("script", { dangerouslySetInnerHTML: { __html: client_1.lightbox } }), (0, jsx_runtime_1.jsx)("script", { dangerouslySetInnerHTML: { __html: client_1.toc } }), (0, jsx_runtime_1.jsx)("script", { dangerouslySetInnerHTML: { __html: client_1.filterPanel } }), (0, jsx_runtime_1.jsx)("script", { dangerouslySetInnerHTML: { __html: client_1.codeCopyButton } }), options.hydrate && (0, jsx_runtime_1.jsx)("script", { dangerouslySetInnerHTML: { __html: client_1.revealSpoiler } })] })] }));
     const { prelude } = await (0, static_1.prerenderToNodeStream)(docTree);
-
     // `hydrate` needs no branch of its own here. It used to push the finished
     // markup through @lit-labs/ssr, which contributed only four inert
     // <!--lit-part--> comments and was removed; its remaining effect, the
@@ -222,7 +178,6 @@ async function render(_a) {
     // `if (options.hydrate) return string` kept overriding the stream contract,
     // so hydrate + stream handed callers a string where they expect a Readable.
     const wantsStream = options.returnType === 'stream' || options.stream;
-
     if (options.inlineAssets) {
         // Inlining rewrites the finished document, so it cannot be streamed as it
         // is produced. The stream contract is still honoured — the buffered result
@@ -234,26 +189,27 @@ async function render(_a) {
         // (consumers that Buffer.concat() the chunks would otherwise throw).
         return wantsStream ? stream_1.Readable.from([Buffer.from(markup, 'utf8')], { objectMode: false }) : markup;
     }
-
     if (wantsStream) {
         // Return the underlying Node stream — caller is responsible for piping.
         return prelude;
     }
     return await (0, utils_1.streamToString)(prelude);
 }
-
 async function renderToStream(args) {
-    return render(Object.assign({}, args, { returnType: 'stream' }));
+    return (await render({ ...args, returnType: 'stream' }));
 }
-
-function formatSpan(ms, lang) {
-    if (!ms || ms < 0) return '';
+function formatSpan(ms) {
+    if (!ms || ms < 0)
+        return '';
     const days = Math.floor(ms / 86400000);
     const hours = Math.floor((ms % 86400000) / 3600000);
     const mins = Math.floor((ms % 3600000) / 60000);
-    if (days > 0) return `${days}d ${hours}h`;
-    if (hours > 0) return `${hours}h ${mins}m`;
-    if (mins > 0) return `${mins}m`;
+    if (days > 0)
+        return `${days}d ${hours}h`;
+    if (hours > 0)
+        return `${hours}h ${mins}m`;
+    if (mins > 0)
+        return `${mins}m`;
     return '<1m';
 }
 // Renders the bottom stats footer. Caller-controlled via options.statsFooter:
@@ -264,14 +220,14 @@ function formatSpan(ms, lang) {
 //                                      {images} {from} {to} {span}
 // Default: en template "X messages · Y participants · Z images · from → to · span"
 function renderStatsFooter(stats, lang, i18n, opts) {
-    if (opts === false) return null;
-    const config = (opts && typeof opts === 'object') ? opts : {};
-    if (config.enabled === false) return null;
-
+    if (opts === false)
+        return null;
+    const config = opts && typeof opts === 'object' ? opts : {};
+    if (config.enabled === false)
+        return null;
     const locale = lang === 'de' ? 'de-DE' : 'en-US';
     const fmtDate = (ms) => ms ? new Date(ms).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }) : '';
     const span = stats.spanMs ? formatSpan(stats.spanMs) : '';
-
     const values = {
         messages: String(stats.messageCount),
         participants: String(stats.participantCount),
@@ -280,26 +236,24 @@ function renderStatsFooter(stats, lang, i18n, opts) {
         to: fmtDate(stats.lastTs),
         span,
     };
-
     if (typeof config.template === 'string' && config.template.length > 0) {
         const rendered = config.template.replace(/\{(messages|participants|images|from|to|span)\}/g, (_, k) => values[k] || '');
         return (0, jsx_runtime_1.jsx)("footer", { className: "dht-stats", children: rendered });
     }
-
     const dict = (i18n && i18n[lang]) || (i18n && i18n.en) || {};
     // "1 message", not "1 messages".
-    const count = (n, one, many, fallbackOne, fallbackMany) =>
-        (n === 1 ? (dict[one] || fallbackOne) : (dict[many] || fallbackMany)).replace('{n}', String(n));
+    const count = (n, one, many, fallbackOne, fallbackMany) => (n === 1 ? dict[one] || fallbackOne : dict[many] || fallbackMany).replace('{n}', String(n));
     const parts = [
         count(stats.messageCount, 'statsMessage', 'statsMessages', '{n} message', '{n} messages'),
         count(stats.participantCount, 'statsParticipant', 'statsParticipants', '{n} participant', '{n} participants'),
         count(stats.imageCount, 'statsImage', 'statsImages', '{n} image', '{n} images'),
     ];
-    if (values.from && values.to) parts.push(values.from + ' → ' + values.to);
-    if (values.span) parts.push(values.span);
+    if (values.from && values.to)
+        parts.push(values.from + ' → ' + values.to);
+    if (values.span)
+        parts.push(values.span);
     return (0, jsx_runtime_1.jsx)("footer", { className: "dht-stats", children: parts.join(' · ') });
 }
-
 const extraStyles = `
 /* Ensure the host establishes a positioning context for the absolute pin indicator,
    and clamp it inside the message box on narrow viewports. */

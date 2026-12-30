@@ -1,5 +1,6 @@
-import React from 'react';
-declare function DiscordContainer({ children }: {
-    children: React.ReactNode;
-}): import("react/jsx-runtime").JSX.Element;
-export default DiscordContainer;
+import type { ReactNode } from 'react';
+export default function DiscordContainer({ children, accentColor, spoiler, }: {
+    children: ReactNode;
+    accentColor?: unknown;
+    spoiler?: boolean;
+}): import("react").JSX.Element;

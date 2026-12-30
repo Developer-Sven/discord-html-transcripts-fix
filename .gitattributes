@@ -2,3 +2,6 @@
 # whatever core.autocrlf says.
 tests/golden/*.html text eol=lf
 tests/golden/*.json text eol=lf
+# Built from src/ with LF; keeps the comparison in CI meaningful and diffs short.
+src/** text eol=lf
+dist/** text eol=lf linguist-generated

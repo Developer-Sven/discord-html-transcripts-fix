@@ -1,8 +1,4 @@
 "use strict";
-var __importStar = (this && this.__importStar) || (function () {
-    var ownKeys = function(o){ownKeys = Object.getOwnPropertyNames || function (o){var ar=[];for (var k in o) if (Object.prototype.hasOwnProperty.call(o,k)) ar[ar.length]=k;return ar;};return ownKeys(o);};
-    return function (mod){if (mod && mod.__esModule) return mod;var result={};if (mod != null) for (var k=ownKeys(mod), i=0; i<k.length; i++) if (k[i] !== "default") Object.defineProperty(result,k[i],{get:function(){return mod[k[i]];}});Object.defineProperty(result,"default",{value:mod,enumerable:true});return result;};
-})();
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
@@ -11,66 +7,108 @@ exports.TranscriptImageDownloader = void 0;
 const undici_1 = require("undici");
 const debug_1 = __importDefault(require("debug"));
 const utils_1 = require("../utils/utils");
-
+const errorText = (err) => err?.message || err;
 // Small inline concurrency limiter — no extra dep
 function createLimiter(max) {
     let active = 0;
     const queue = [];
     const next = () => {
-        if (active >= max || queue.length === 0) return;
+        if (active >= max || queue.length === 0)
+            return;
         active++;
         const { fn, resolve, reject } = queue.shift();
-        fn().then((v) => { active--; resolve(v); next(); }, (e) => { active--; reject(e); next(); });
+        fn().then((v) => {
+            active--;
+            resolve(v);
+            next();
+        }, (e) => {
+            active--;
+            reject(e);
+            next();
+        });
     };
-    return (fn) => new Promise((resolve, reject) => { queue.push({ fn, resolve, reject }); next(); });
+    return (fn) => new Promise((resolve, reject) => {
+        queue.push({ fn, resolve, reject });
+        next();
+    });
 }
-
+/**
+ * Builder to build a image saving callback.
+ */
 class TranscriptImageDownloader {
-    constructor() {
-        this.log = TranscriptImageDownloader.log;
-        this.maxConcurrent = 6;
-        this._sharpModule = null;
-        this._limit = null;
-    }
+    static log = (0, debug_1.default)('discord-html-transcripts:TranscriptImageDownloader');
+    log = TranscriptImageDownloader.log;
+    maxFileSize;
+    maxConcurrent = 6;
+    compression;
+    _sharpModule = null;
+    _limit = null;
+    /**
+     * Sets the maximum file size for *each* individual image.
+     * @param size The maximum file size in kilobytes
+     */
     withMaxSize(size) {
         this.maxFileSize = size;
         return this;
     }
+    /**
+     * Sets the maximum number of images downloaded concurrently.
+     * @param n Concurrency (default 6)
+     */
     withConcurrency(n) {
         this.maxConcurrent = Math.max(1, Number(n) || 1);
         return this;
     }
+    /**
+     * Sets the compression quality for each image. This requires `sharp` to be installed.
+     * Optionally, images can be converted to WebP format which is smaller in size.
+     * @param quality The quality of the image (1 lowest - 100 highest). Lower quality means smaller file size.
+     * @param convertToWebP Whether to convert the image to WebP format
+     */
     withCompression(quality = 80, convertToWebP = false, options = {}) {
-        if (quality < 1 || quality > 100) throw new Error('Quality must be between 1 and 100');
+        if (quality < 1 || quality > 100)
+            throw new Error('Quality must be between 1 and 100');
         // Hoist the sharp import so we don't pay it per image
-        Promise.resolve()
-            .then(() => __importStar(require('sharp')))
-            .then((s) => { this._sharpModule = s; })
+        import('sharp')
+            .then((s) => {
+            this._sharpModule = s;
+        })
             .catch((err) => {
-                this.log('sharp import failed: %s', err && err.message ? err.message : err);
-            });
+            this.log('sharp import failed: %s', errorText(err));
+        });
         this.compression = { quality, convertToWebP, options };
         return this;
     }
+    /**
+     * Builds the image saving callback.
+     */
     build() {
-        if (!this._limit) this._limit = createLimiter(this.maxConcurrent);
+        if (!this._limit)
+            this._limit = createLimiter(this.maxConcurrent);
+        const limit = this._limit;
         return async (attachment) => {
-            if (!attachment.width || !attachment.height) return undefined;
-            if (this.maxFileSize && attachment.size > this.maxFileSize * 1024) return undefined;
-            return this._limit(() => this._fetchOne(attachment));
+            if (!attachment.width || !attachment.height)
+                return undefined;
+            if (this.maxFileSize && attachment.size > this.maxFileSize * 1024)
+                return undefined;
+            return limit(() => this._fetchOne(attachment));
         };
     }
     async _fetchOne(attachment) {
         this.log('fetch %s %s', attachment.id, attachment.url);
         const response = await (0, undici_1.request)(attachment.url).catch((err) => {
-            this.log('download failed for %s: %s', attachment.id, err && err.message ? err.message : err);
+            this.log('download failed for %s: %s', attachment.id, errorText(err));
             return null;
         });
-        if (!response) return undefined;
+        if (!response)
+            return undefined;
         // SECURITY: only accept success responses — avoid embedding HTML/error bodies as images.
         if (response.statusCode < 200 || response.statusCode >= 300) {
             this.log('non-2xx status for %s: %d', attachment.id, response.statusCode);
-            try { await response.body.arrayBuffer(); } catch (_e) {}
+            try {
+                await response.body.arrayBuffer();
+            }
+            catch (_e) { }
             return undefined;
         }
         const rawMime = response.headers['content-type'];
@@ -84,11 +122,16 @@ class TranscriptImageDownloader {
         }
         this.log('fetched %s (%d bytes, mime=%s)', attachment.id, buffer.length, mime);
         if (this.compression) {
-            const sharp = this._sharpModule || (this._sharpModule = await __importStar(require('sharp')));
+            const sharp = this._sharpModule || (this._sharpModule = await import('sharp'));
             this.log('compressing %s with sharp', attachment.id);
             const sharpbuf = await sharp
                 .default(buffer)
-                .webp(Object.assign({ quality: this.compression.quality, force: this.compression.convertToWebP, effort: 2 }, this.compression.options))
+                .webp({
+                quality: this.compression.quality,
+                force: this.compression.convertToWebP,
+                effort: 2,
+                ...this.compression.options,
+            })
                 .toBuffer({ resolveWithObject: true });
             return `data:image/${sharpbuf.info.format};base64,${sharpbuf.data.toString('base64')}`;
         }
@@ -96,5 +139,4 @@ class TranscriptImageDownloader {
     }
 }
 exports.TranscriptImageDownloader = TranscriptImageDownloader;
-TranscriptImageDownloader.log = (0, debug_1.default)('discord-html-transcripts:TranscriptImageDownloader');
 //# sourceMappingURL=images.js.map

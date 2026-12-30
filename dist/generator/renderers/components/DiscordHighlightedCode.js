@@ -194,7 +194,6 @@ exports.DiscordHighlightStyles = `
 const ESC = String.fromCharCode(27);
 // Discord colors ANSI blocks; the transcript shows their text without the control sequences.
 const ANSI_SGR = new RegExp(ESC + '\\[[0-9;]*m', 'g');
-
 function escapeHtml(text) {
     return String(text)
         .replace(/&/g, '&amp;')
@@ -203,7 +202,6 @@ function escapeHtml(text) {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#x27;');
 }
-
 // The block is rendered while React runs, outside every per-message safety net, so a
 // throw here used to reject the whole export: highlight.js raises an error for a language
 // it does not know ("ansi", "log", a typo such as "js2"), and users write those all the time.
@@ -211,15 +209,17 @@ function escapeHtml(text) {
 function highlightCode(content, language) {
     const name = typeof language === 'string' ? language.trim() : '';
     try {
-        if (!name) return highlight_js_1.default.highlightAuto(content).value;
-        if (highlight_js_1.default.getLanguage(name)) return highlight_js_1.default.highlight(content, { language: name }).value;
-    } catch (err) {
+        if (!name)
+            return highlight_js_1.default.highlightAuto(content).value;
+        if (highlight_js_1.default.getLanguage(name))
+            return highlight_js_1.default.highlight(content, { language: name }).value;
+    }
+    catch (err) {
         console.warn('[discord-html-transcripts-fix] could not highlight a code block:', (0, utils_1.describeError)(err));
     }
     return escapeHtml(name.toLowerCase() === 'ansi' ? content.replace(ANSI_SGR, '') : content);
 }
-
 function DiscordHighlightedCode(props) {
-    return (0, jsx_runtime_1.jsx)("discord-code", { multiline: true, className: "theme-dark hljs", dangerouslySetInnerHTML: { __html: highlightCode(props.content, props.language) } });
+    return ((0, jsx_runtime_1.jsx)("discord-code", { multiline: true, className: "theme-dark hljs", dangerouslySetInnerHTML: { __html: highlightCode(props.content, props.language) } }));
 }
 //# sourceMappingURL=DiscordHighlightedCode.js.map

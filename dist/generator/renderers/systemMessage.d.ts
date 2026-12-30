@@ -1,13 +1,20 @@
-import { type GuildMember, type Message, type User } from 'discord.js';
-import React from 'react';
-export default function SystemMessage({ message }: {
+import type { Guild, GuildMember, Message, User } from 'discord.js';
+import type { ReactNode } from 'react';
+import type { RenderMessageContext } from '../context';
+export default function SystemMessage({ message, context }: {
     message: Message;
-}): Promise<import("react/jsx-runtime").JSX.Element | undefined>;
-export declare function Highlight({ children, color }: {
-    children: React.ReactNode;
+    context: RenderMessageContext;
+}): Promise<import("react").JSX.Element | undefined>;
+export declare function Highlight({ children, color, userId }: {
+    children: ReactNode;
     color?: string;
-}): import("react/jsx-runtime").JSX.Element;
-export declare function JoinMessage({ member, fallbackUser }: {
+    userId?: string;
+}): import("react").JSX.Element;
+export declare function JoinMessage({ member, fallbackUser, actor, guild, seed, context, }: {
     member: GuildMember | null;
     fallbackUser: User;
-}): (string | import("react/jsx-runtime").JSX.Element)[];
+    actor?: User | null;
+    guild?: Guild | null;
+    seed?: string;
+    context: RenderMessageContext;
+}): (string | import("react").JSX.Element)[];

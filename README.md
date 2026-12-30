@@ -329,10 +329,25 @@ In addition to plain text, replies, embeds, and attachments, the viewer supports
 
 ## Development
 
+The source is TypeScript in `src/`; `dist/` is built from it and never edited by hand.
+
 ```bash
-npm test
-npm run test:update
+npm ci               # once: install the exact tool versions
+npm run build        # type-check and rebuild dist/
+npm test             # build, then run all tests
+npm run test:update  # build, then rewrite the golden transcripts
 ```
+
+| Where | What |
+|---|---|
+| `src/index.ts`, `src/types.ts` | public API and its options |
+| `src/generator/` | the page and one renderer per kind of content |
+| `src/generator/renderers/components/` | Components V2, buttons, menus |
+| `src/static/client.ts` | scripts and styles that run in the opened transcript |
+| `src/utils/` | profiles, mentions, link checks, inlined assets |
+
+Commit `dist/` together with the change in `src/`: installs from git and the npm release
+use it as it is committed. Pushing a tag such as `v2.4.1` publishes that version to npm.
 
 `npm test` runs the unit tests and the golden transcripts: every scenario in
 `tests/fixtures/scenarios.js` is rendered from real discord.js objects and compared with

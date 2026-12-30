@@ -1,10 +1,8 @@
 # Dependencies
 node_modules/
 
-# Lockfile — not committed for this prebuilt-dist library (regenerate locally if needed)
-package-lock.json
-
-# NOTE: dist/ is intentionally committed — it is the shipped code (no src/ in this fork).
+# NOTE: dist/ is built from src/ (npm run build) and intentionally committed, so installs
+# from git work.
 
 # Packed tarballs from `npm pack`
 *.tgz

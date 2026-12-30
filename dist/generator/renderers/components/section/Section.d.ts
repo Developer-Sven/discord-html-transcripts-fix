@@ -1,11 +1,10 @@
-import React from 'react';
-import type { ButtonComponent, ThumbnailComponent } from 'discord.js';
-import type { RenderMessageContext } from '../../..';
+import type { ReactNode } from 'react';
+import type { LooseComponent, RenderMessageContext } from '../../../context';
 interface DiscordSectionProps {
-    children: React.ReactNode;
-    accessory?: ButtonComponent | ThumbnailComponent;
+    children: ReactNode;
+    accessory?: LooseComponent;
     id: number;
     context?: RenderMessageContext;
 }
-declare function DiscordSection({ children, accessory, id, context }: DiscordSectionProps): import("react/jsx-runtime").JSX.Element;
-export default DiscordSection;
+export default function DiscordSection({ children, accessory, id, context }: DiscordSectionProps): import("react").JSX.Element;
+export {};

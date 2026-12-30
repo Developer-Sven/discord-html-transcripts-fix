@@ -35,7 +35,10 @@ export declare class TranscriptImageDownloader {
     private static log;
     private log;
     private maxFileSize?;
+    private maxConcurrent;
     private compression?;
+    private _sharpModule;
+    private _limit;
     /**
      * Sets the maximum file size for *each* individual image.
      * @param size The maximum file size in kilobytes
@@ -57,4 +60,5 @@ export declare class TranscriptImageDownloader {
      * Builds the image saving callback.
      */
     build(): ResolveImageCallback;
+    private _fetchOne;
 }

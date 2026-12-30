@@ -1,7 +1,8 @@
 import { Collection, type Channel, type Message, type TextBasedChannel } from 'discord.js';
 import { ExportReturnType, type CreateTranscriptOptions, type GenerateFromMessagesOptions, type ObjectType } from './types';
+import { TranscriptImageDownloader } from './downloader/images';
 export { default as DiscordMessages } from './generator/transcript';
-export { TranscriptImageDownloader } from './downloader/images';
+export { TranscriptImageDownloader };
 /**
  *
  * @param messages The messages to generate a transcript from

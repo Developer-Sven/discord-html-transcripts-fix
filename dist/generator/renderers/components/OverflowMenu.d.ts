@@ -1,5 +1,6 @@
-declare function DiscordOverflowMenu({ component, label }: {
-    component: unknown;
+import type { LooseComponent } from '../../context';
+/** The "…" button with its grouped actions (component types 25 and 26). */
+export default function DiscordOverflowMenu({ component, label }: {
+    component: LooseComponent;
     label: string;
-}): import("react/jsx-runtime").JSX.Element;
-export default DiscordOverflowMenu;
+}): import("react").JSX.Element;

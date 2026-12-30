@@ -1,5 +1,4 @@
-declare function DiscordThumbnail({ url, size }: {
-    url: string;
+export default function DiscordThumbnail({ url, size }: {
+    url?: string;
     size?: number;
-}): import("react/jsx-runtime").JSX.Element;
-export default DiscordThumbnail;
+}): import("react").JSX.Element;

@@ -1,5 +1,5 @@
 import type { Embed, Message } from 'discord.js';
-import type { RenderMessageContext } from '..';
+import type { RenderMessageContext } from '../context';
 type RenderEmbedContext = RenderMessageContext & {
     index: number;
     message: Message;
@@ -7,5 +7,5 @@ type RenderEmbedContext = RenderMessageContext & {
 export declare function DiscordEmbed({ embed, context }: {
     embed: Embed;
     context: RenderEmbedContext;
-}): Promise<import("react/jsx-runtime").JSX.Element>;
+}): Promise<import("react").JSX.Element>;
 export {};
